@@ -12,7 +12,7 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-NOISE = re.compile(r"realms|credential|authlib|MinecraftClientHttp|profile|narrator|yggdrasil|session|Signature|telemetry|GL ERROR|@ Render|65547|user properties|verify authentication|wrapInCompletionException|key missing: DragonFight|SystemInfoProvider|DnsContextFactory|implAddExportsOrOpens", re.I)
+NOISE = re.compile(r"realms|credential|authlib|MinecraftClientHttp|profile|narrator|yggdrasil|session|Signature|telemetry|GL ERROR|@ Render|65547|user properties|verify authentication|wrapInCompletionException|key missing: DragonFight|SystemInfoProvider|update information|Expected (a com\.google\.gson\.JsonObject|BEGIN_OBJECT) but was|DnsContextFactory|implAddExportsOrOpens", re.I)
 ALARM = re.compile(r"Missing metadata in pack mod:|Connected to a vanilla server|/ERROR\]|/FATAL\]|Exception|InvalidInjection|Mixin apply .*failed", re.I)
 REFUSED = re.compile(r"CHAT\].*<--\s?\[")
 
