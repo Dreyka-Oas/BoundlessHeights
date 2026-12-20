@@ -10,7 +10,7 @@ import pathlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import client
-from client import Game, mcweb
+from client import Game
 
 
 class Speed(Game):

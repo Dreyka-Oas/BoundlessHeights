@@ -10,6 +10,7 @@ needed. A bug found later becomes a new check here. Results go in `results.md`.
 | `settings.py [cell...]` | A dedicated server per set of settings |
 | `client.py <cell> <pictures> [mods...]` | The game: builds, leaves the world, opens it again |
 | `play.py [--only <scene>,...] <cell> <pictures> [mods...]` | The game: survival scenes |
+| `together.py <cell> <pictures>` | A dedicated server and two games: several players, no mod on one side |
 | `speed.py <cell> <pictures> [--without]` | The game: time per tick, with or without the mod |
 | `MixinCheck.java` | Nothing: reads the jar and checks that each mixin finds its target |
 
@@ -34,8 +35,9 @@ needed. A bug found later becomes a new check here. Results go in `results.md`.
 | 15 | Settings changed | `settings.py` | Width, bedrock, ores, caves, ground follow | the same |
 | 16 | Settings wrong or unreadable | `settings.py` | Repaired or put aside, the server starts | file, `backup` folder |
 | 17 | Settings screen | by hand in mcweb: `/oas boundlessheights` | Names in French and English, a change reaches the file | picture, file |
-| 18 | Player without the mod | by hand: a plain game joins the server | Turned away with a sentence they can read | picture |
-| 19 | Several players | by hand: `mcweb play ... --join` | Each sees what the other builds far up and far down | pictures |
+| 18 | Player without the mod | `together.py` | Turned away with a sentence they can read | log of the server, picture |
+| 19 | Several players | `together.py` | Each sees what changes far up, also after having been far down; the widths of the settings win over `server.properties` | `if loaded`, pictures |
+| 25 | Server without the mod | `together.py` | A player with the mod joins it and plays as usual | `if entity`, picture |
 | 20 | Sun and Moon | `server.py`, `play.py astres` | Ground, craters, core and underside there; the Sun burns a cow, not a blaze nor a creative player; landing on the Moon does not hurt | `if block`, `data get`, pictures |
 | 21 | Earth, Sun and Moon removed, moved, resized | `settings.py` | A new world is empty, the Moon is at its new place and size | `fill ... replace`, `if block` |
 | 22 | Cave size, lava, amount of ores, time kept loaded | `settings.py` | Ground follows each of them | `fill ... replace` |
