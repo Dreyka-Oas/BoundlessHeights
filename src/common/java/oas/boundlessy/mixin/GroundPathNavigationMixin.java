@@ -1,0 +1,22 @@
+package oas.boundlessy.mixin;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.level.chunk.LevelChunk;
+import oas.boundlessy.cube.Heights;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(GroundPathNavigation.class)
+public abstract class GroundPathNavigationMixin {
+    @ModifyExpressionValue(method = "findSurfacePosition", at = @At(value = "INVOKE", target = "getMinY()I"))
+    private int boundlessy$lowest(int normal, LevelChunk chunk, BlockPos pos, int reach) {
+        return Heights.lowestNear(normal, pos.getY());
+    }
+
+    @ModifyExpressionValue(method = "findSurfacePosition", at = @At(value = "INVOKE", target = "getMaxY()I"))
+    private int boundlessy$highest(int normal, LevelChunk chunk, BlockPos pos, int reach) {
+        return Heights.highestNear(normal, pos.getY());
+    }
+}
