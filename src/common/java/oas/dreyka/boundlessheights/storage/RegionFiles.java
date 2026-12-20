@@ -1,4 +1,4 @@
-package oas.dreyka.boundlessheights.server;
+package oas.dreyka.boundlessheights.storage;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;

@@ -1,4 +1,4 @@
-package oas.dreyka.boundlessheights.server;
+package oas.dreyka.boundlessheights.storage;
 
 import java.nio.file.Path;
 import net.minecraft.resources.ResourceKey;

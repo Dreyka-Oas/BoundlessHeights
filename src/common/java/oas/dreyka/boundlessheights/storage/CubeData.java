@@ -1,4 +1,4 @@
-package oas.dreyka.boundlessheights.server;
+package oas.dreyka.boundlessheights.storage;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -30,7 +30,7 @@ import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeContents;
 
 /** A cube read from disk, with the block entities and planned ticks to put back in the world with it. */
-record CubeData(Cube cube, List<CompoundTag> blockEntities, List<SavedTick<Block>> blockTicks, List<SavedTick<Fluid>> fluidTicks) {
+public record CubeData(Cube cube, List<CompoundTag> blockEntities, List<SavedTick<Block>> blockTicks, List<SavedTick<Fluid>> fluidTicks) {
     private static final Codec<List<SavedTick<Block>>> BLOCK_TICKS = ticksOf(BuiltInRegistries.BLOCK);
     private static final Codec<List<SavedTick<Fluid>>> FLUID_TICKS = ticksOf(BuiltInRegistries.FLUID);
     private static final Codec<BlockPos> PLACE = RecordCodecBuilder.create(fields -> fields.group(
@@ -56,12 +56,12 @@ record CubeData(Cube cube, List<CompoundTag> blockEntities, List<SavedTick<Block
         codec.encodeStart(NbtOps.INSTANCE, value).resultOrPartial(BoundlessHeights.LOGGER::error).ifPresent(encoded -> tag.put(name, encoded));
     }
 
-    static CubeData of(Cube cube) {
+    public static CubeData of(Cube cube) {
         return new CubeData(cube, List.of(), List.of(), List.of());
     }
 
     /** Safe on any thread. Null when the blocks cannot be read. */
-    static CubeData read(ServerLevel level, int sectionY, CompoundTag tag) {
+    public static CubeData read(ServerLevel level, int sectionY, CompoundTag tag) {
         PalettedContainer<BlockState> states = decode(Game.blockStates(level), tag.get("block_states"), null);
         if (states == null) {
             BoundlessHeights.LOGGER.error("Damaged cube at height {}", sectionY);
@@ -84,7 +84,7 @@ record CubeData(Cube cube, List<CompoundTag> blockEntities, List<SavedTick<Block
     }
 
     /** Copies a loaded cube into a tag. World thread only. */
-    static CompoundTag write(ServerLevel level, LevelChunk chunk, Cube cube) {
+    public static CompoundTag write(ServerLevel level, LevelChunk chunk, Cube cube) {
         CompoundTag tag = NbtUtils.addCurrentDataVersion(new CompoundTag());
         store(tag, "block_states", Game.blockStates(level), cube.section().getStates());
         ListTag blockEntities = new ListTag();
@@ -117,7 +117,7 @@ record CubeData(Cube cube, List<CompoundTag> blockEntities, List<SavedTick<Block
     }
 
     /** Puts the block entities and ticks back, once the cube itself is in its chunk. */
-    void restoreInto(ServerLevel level, LevelChunk chunk) {
+    public void restoreInto(ServerLevel level, LevelChunk chunk) {
         for (CompoundTag tag : blockEntities) {
             BlockPos pos = decode(PLACE, tag, null);
             BlockEntity entity = pos == null ? null : Game.loadEntity(pos, chunk.getBlockState(pos), tag, level);

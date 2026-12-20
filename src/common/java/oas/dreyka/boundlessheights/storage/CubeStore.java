@@ -1,4 +1,4 @@
-package oas.dreyka.boundlessheights.server;
+package oas.dreyka.boundlessheights.storage;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -21,7 +21,7 @@ import oas.dreyka.boundlessheights.cube.ChunkPlace;
  * <p>The folder "columns" lists the cubes of each chunk. The chunk file has that list too, but the plain game drops it
  * when someone opens the world without the mod: this copy is what finds the cubes again.
  */
-final class CubeStore implements AutoCloseable {
+public final class CubeStore implements AutoCloseable {
     private static final String CUBES = "cubes";
 
     private final Path folder;
@@ -29,7 +29,7 @@ final class CubeStore implements AutoCloseable {
     private final RegionFiles columns;
     private final ExecutorService worker;
 
-    CubeStore(Level level, String worldName, Path folder) {
+    public CubeStore(Level level, String worldName, Path folder) {
         this.folder = folder;
         this.cubes = new RegionFiles(level, worldName);
         this.columns = new RegionFiles(level, worldName);
@@ -41,7 +41,7 @@ final class CubeStore implements AutoCloseable {
     }
 
     /** The saved cube, or null when there is none. */
-    CompletableFuture<CompoundTag> read(int x, int y, int z) {
+    public CompletableFuture<CompoundTag> read(int x, int y, int z) {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 return cubes.read(cubeFile(x, y, z), place(x, y, z));
@@ -52,7 +52,7 @@ final class CubeStore implements AutoCloseable {
         }, worker);
     }
 
-    void write(int x, int y, int z, CompoundTag tag) {
+    public void write(int x, int y, int z, CompoundTag tag) {
         worker.execute(() -> {
             try {
                 cubes.write(cubeFile(x, y, z), place(x, y, z), tag);
@@ -63,7 +63,7 @@ final class CubeStore implements AutoCloseable {
     }
 
     /** Heights of the cubes saved in this chunk. Read at once: nearly always there is no file, or nothing in it. */
-    int[] readList(ChunkPos chunk) {
+    public int[] readList(ChunkPos chunk) {
         try {
             CompoundTag tag = columns.read(listFile(chunk), chunk);
             return tag != null && tag.get(CUBES) instanceof IntArrayTag list ? list.getAsIntArray() : new int[0];
@@ -73,7 +73,7 @@ final class CubeStore implements AutoCloseable {
         }
     }
 
-    void writeList(ChunkPos chunk, int[] heights) {
+    public void writeList(ChunkPos chunk, int[] heights) {
         CompoundTag tag = new CompoundTag();
         tag.putIntArray(CUBES, heights);
         worker.execute(() -> {
@@ -86,7 +86,7 @@ final class CubeStore implements AutoCloseable {
     }
 
     /** Waits until everything asked so far is on disk. */
-    void flush() {
+    public void flush() {
         CompletableFuture.runAsync(() -> {
             cubes.flush();
             columns.flush();

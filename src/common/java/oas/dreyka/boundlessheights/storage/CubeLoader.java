@@ -1,4 +1,4 @@
-package oas.dreyka.boundlessheights.server;
+package oas.dreyka.boundlessheights.storage;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.concurrent.CompletableFuture;
@@ -21,11 +21,11 @@ import oas.dreyka.boundlessheights.planet.WorldGround;
  *
  * <p>Both happen on workers; the world thread collects the results with {@link #next}.
  */
-final class CubeLoader {
+public final class CubeLoader {
     private static final int MAX_IN_FLIGHT = 512;
 
     /** A cube back from a worker. No data = nothing readable was left of it. */
-    record Ready(CubeColumn column, int y, CubeData data) {
+    public record Ready(CubeColumn column, int y, CubeData data) {
     }
 
     private final ServerLevel level;
@@ -35,7 +35,7 @@ final class CubeLoader {
     private final LongOpenHashSet inFlight = new LongOpenHashSet();
     private final ConcurrentLinkedQueue<Ready> ready = new ConcurrentLinkedQueue<>();
 
-    CubeLoader(ServerLevel level, WorldGround ground, DeepGenerator generator, CubeStore store) {
+    public CubeLoader(ServerLevel level, WorldGround ground, DeepGenerator generator, CubeStore store) {
         this.level = level;
         this.ground = ground;
         this.generator = generator;
@@ -48,7 +48,7 @@ final class CubeLoader {
     }
 
     /** Loads a cube at once, or answers null when there is nothing there. */
-    CubeData load(CubeColumn column, int sectionY) {
+    public CubeData load(CubeColumn column, int sectionY) {
         if (!exists(column, sectionY)) {
             return null;
         }
@@ -58,7 +58,7 @@ final class CubeLoader {
     }
 
     /** Starts loading a cube in the background. Returns false when there is nothing to load there. */
-    boolean request(CubeColumn column, int sectionY) {
+    public boolean request(CubeColumn column, int sectionY) {
         if (!exists(column, sectionY)) {
             return false;
         }
@@ -76,7 +76,7 @@ final class CubeLoader {
     }
 
     /** The next cube back from the workers, or null. */
-    Ready next() {
+    public Ready next() {
         Ready next = ready.poll();
         if (next != null) {
             ChunkPos pos = next.column().chunk().getPos();
