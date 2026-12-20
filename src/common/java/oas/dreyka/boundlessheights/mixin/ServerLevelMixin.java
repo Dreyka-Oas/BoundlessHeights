@@ -44,19 +44,19 @@ public abstract class ServerLevelMixin {
 
     @Inject(method = "tickChunk", at = @At("TAIL"))
     private void boundlessheights$randomTicks(LevelChunk chunk, int speed, CallbackInfo info) {
-        boundlessheights$server().randomTicks(chunk, speed);
+        boundlessheights$server().life().randomTicks(chunk, speed);
     }
 
     @Inject(method = "tickNonPassenger", at = @At("HEAD"), cancellable = true)
     private void boundlessheights$waitForPlayers(Entity entity, CallbackInfo info) {
-        if (!boundlessheights$server().mayTick(entity)) {
+        if (!boundlessheights$server().life().mayTick(entity)) {
             info.cancel();
         }
     }
 
     @Inject(method = "tickBlock", at = @At("HEAD"), cancellable = true)
     private void boundlessheights$holdBlock(BlockPos pos, Block block, CallbackInfo info) {
-        if (boundlessheights$server().isPaused(pos)) {
+        if (boundlessheights$server().life().isPaused(pos)) {
             ((ServerLevel) (Object) this).scheduleTick(pos, block, PAUSE);
             info.cancel();
         }
@@ -64,7 +64,7 @@ public abstract class ServerLevelMixin {
 
     @Inject(method = "tickFluid", at = @At("HEAD"), cancellable = true)
     private void boundlessheights$holdFluid(BlockPos pos, Fluid fluid, CallbackInfo info) {
-        if (boundlessheights$server().isPaused(pos)) {
+        if (boundlessheights$server().life().isPaused(pos)) {
             ((ServerLevel) (Object) this).scheduleTick(pos, fluid, PAUSE);
             info.cancel();
         }

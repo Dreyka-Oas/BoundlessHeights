@@ -73,7 +73,7 @@ public abstract class LevelMixin implements CubicLevel, LevelReader {
     /** Chests, furnaces and pistons rest where nobody is close enough in height. */
     @ModifyReturnValue(method = "shouldTickBlocksAt(Lnet/minecraft/core/BlockPos;)Z", at = @At("RETURN"))
     private boolean boundlessheights$restWhenFar(boolean ticks, BlockPos pos) {
-        return ticks && !(boundlessheights$cubes instanceof ServerCubes cubes && cubes.isPaused(pos));
+        return ticks && !(boundlessheights$cubes instanceof ServerCubes cubes && cubes.life().isPaused(pos));
     }
 
     /** Same as the game's own, without its edge at 30 million blocks. */
