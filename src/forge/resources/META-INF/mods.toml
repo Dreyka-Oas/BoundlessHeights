@@ -38,3 +38,19 @@ Patreon: https://www.patreon.com/DreykaOas
     versionRange="[${oascore_version},)"
     ordering="AFTER"
     side="BOTH"
+
+# It draws the normal heights only. Forge has no "incompatible": a version that cannot exist is asked instead.
+[[dependencies.${mod_id}]]
+    modId="embeddium"
+    mandatory=false
+    versionRange="(,0)"
+    ordering="NONE"
+    side="CLIENT"
+
+# It draws the normal heights only. Forge has no "incompatible": a version that cannot exist is asked instead.
+[[dependencies.${mod_id}]]
+    modId="rubidium"
+    mandatory=false
+    versionRange="(,0)"
+    ordering="NONE"
+    side="CLIENT"

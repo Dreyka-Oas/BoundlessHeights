@@ -37,6 +37,12 @@ blocks east, 1,000 blocks wide, grey, full of craters, with a sixth of the norma
 Each can be moved, resized or removed in the settings. So can the Earth: a new world without it is empty space. Choose
 the places before playing, because ground nobody has changed is made again from the settings each time it loads.
 
+## With other mods
+
+Sodium, Embeddium and Rubidium draw the normal heights only, so the game refuses to start with them instead of showing
+holes in the sky. Lithium and C2ME work; the few parts of Lithium that know nothing of the cubes switch off by
+themselves.
+
 ## Files
 
 Cubes are kept in `boundlessheights/` inside the folder of each dimension. The normal heights stay in the game's own

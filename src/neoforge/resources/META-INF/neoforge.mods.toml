@@ -21,6 +21,22 @@ Patreon: https://www.patreon.com/DreykaOas
 [[mixins]]
 config="${mod_id}.mixins.json"
 
+# The parts of Lithium that only look at the normal heights: the game's own code, which knows the cubes, runs instead.
+["lithium:options"]
+"mixin.ai.non_poi_block_search"=false
+"mixin.ai.pathing"=false
+"mixin.ai.poi"=false
+"mixin.block_pattern_matching"=false
+"mixin.entity.collisions.intersection"=false
+"mixin.entity.collisions.movement"=false
+"mixin.entity.fast_retrieval"=false
+"mixin.experimental.entity.block_caching"=false
+"mixin.minimal_nonvanilla.spawning"=false
+"mixin.world.combined_heightmap_update"=false
+"mixin.world.explosions.block_raycast"=false
+"mixin.world.inline_block_access"=false
+"mixin.world.inline_height"=false
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
@@ -41,3 +57,21 @@ config="${mod_id}.mixins.json"
     versionRange="[${oascore_version},)"
     ordering="AFTER"
     side="BOTH"
+
+# It draws the normal heights only: everything built above or below would be invisible.
+[[dependencies.${mod_id}]]
+    modId="sodium"
+    type="incompatible"
+    reason="it only draws the normal heights"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="CLIENT"
+
+# It draws the normal heights only: everything built above or below would be invisible.
+[[dependencies.${mod_id}]]
+    modId="embeddium"
+    type="incompatible"
+    reason="it only draws the normal heights"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="CLIENT"
