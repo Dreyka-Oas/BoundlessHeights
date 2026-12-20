@@ -4,6 +4,7 @@ usage: server.py [--planets] [cell...]      cell = loader-version, for example f
 --planets: checks the edge of the world's own planet and the planets of other mods, with the jars of build/example
 (made by ./gradlew build -Pexample), instead of everything else in an endless world.
 """
+import os
 import pathlib
 import queue
 import re
@@ -378,6 +379,11 @@ def prepare(cell, planets):
     shutil.copy(next((ROOT / ("build/example" if planets else "build/jars")).glob(f"{p['mod_id']}-{cell}-*.jar")), folder / "mods")
     if p["loader"] == "fabric":
         shutil.copy(next(FABRIC_API.glob(f"{p['fabric_version']}/*/fabric-api-{p['fabric_version']}.jar")), folder / "mods")
+    for other in os.environ.get("OTHER_MODS", "").split():
+        shutil.copy(other, folder / "mods")
+    if p["loader"] != "fabric":
+        (folder / "config").mkdir()
+        (folder / "config/fml.toml").write_text("versionCheck = false\n")  # no news to ask for: the pages of the libraries may be down
     (folder / "eula.txt").write_text("eula=true\n")
     (folder / "server.properties").write_text(
         f"online-mode=false\nserver-ip=127.0.0.1\nserver-port={port(cell)}\nlevel-seed=boundless\nwhite-list=false\nview-distance=4\nsimulation-distance=4\n"

@@ -31,7 +31,7 @@ class Player:
     def join(self, cell, mods, seconds=240):
         wait_for_room(170)
         loader, version = cell.split("-", 1)
-        run = self.mcweb("play", version, loader, *mods, "--lock", "--chunks", 8, "--join", f"localhost:{server.port(cell)}", "--wait", seconds)
+        run = self.mcweb("play", version, loader, *mods, "--lock", "--chunks", 8, "--join", f"127.0.0.1:{server.port(cell)}", "--wait", seconds)
         if run.returncode or "still starting" in run.stdout:
             print(f"{self.name}:", (run.stdout + run.stderr).strip()[-500:], flush=True)
 
@@ -113,7 +113,7 @@ def without_mod_is_refused(cell, player, check):
         for name, kind in ("plain", "vanilla"), ("loader-only", cell.split("-", 1)[0]):
             mark = len(s.lines)
             wait_for_room(170)
-            run = player.mcweb("play", cell.split("-", 1)[1], kind, "--lock", "--join", f"localhost:{server.port(cell)}", "--wait", 60)
+            run = player.mcweb("play", cell.split("-", 1)[1], kind, "--lock", "--join", f"127.0.0.1:{server.port(cell)}", "--wait", 60)
             player.shot(f"4-refused-{name}")
             text = "".join(s.lines[mark:])
             refused = re.search(r"lost connection|[Dd]isconnect", text) and "joined the game" not in text
