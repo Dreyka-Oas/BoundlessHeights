@@ -7,8 +7,10 @@ import fcntl
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -123,10 +125,29 @@ class Game:
         markers = (pathlib.Path.home() / ".local/share/mcweb/instances").glob("*/.mcweb-slot")
         return next(marker.parent for marker in markers if marker.read_text() == (slot[1] if slot else "0"))
 
+    def world(self):
+        return max((self.folder() / "saves").glob("*/session.lock"), key=lambda file: file.stat().st_mtime).parent
+
+    def reopen(self):
+        """Stops the closed game and opens the same world again, even when another session took the folder it was in."""
+        with tempfile.TemporaryDirectory(prefix="boundlessheights-") as aside:
+            first, name = self.folder(), self.world().name
+            kept = shutil.copytree(self.world(), pathlib.Path(aside) / name)
+            mcweb("stop")
+            for _ in range(5):
+                self.start()
+                now = self.folder()
+                if now == first:
+                    return
+                mcweb("stop")
+                shutil.rmtree(now / "saves" / name, ignore_errors=True)
+                shutil.copytree(kept, now / "saves" / name)
+                first = now
+        sys.exit("the folder of the game kept changing")
+
     def is_closed(self):
         """The game holds a lock on the world until everything is saved; the last line of its log depends on the version."""
-        world = max((self.folder() / "saves").glob("*/session.lock"), key=lambda file: file.stat().st_mtime)
-        with open(world, "r+b") as lock:
+        with open(self.world() / "session.lock", "r+b") as lock:
             try:
                 fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError:
@@ -188,8 +209,7 @@ if __name__ == "__main__":
     game.view("far", *FAR)
     game.alarms()
     game.leave()
-    mcweb("stop")
-    game.start()
+    game.reopen()
     game.say("gamemode spectator @s")
     for name, place in AGAIN.items():
         game.view(f"{name}-again", place)
