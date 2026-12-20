@@ -38,7 +38,7 @@ What to know first:
 
 - The mod is needed on the server and on each player's game.
 - Minecraft 1.20.1, 1.21.1, 1.21.4, 1.21.8, 1.21.11, 26.1.2, 26.2, 26.3 and 26.4.1, on Fabric, NeoForge (from 1.21.1) and Forge. Fabric also needs Fabric API.
-- Mods that rewrite how chunks load or show may clash with it.
+- Sodium, Embeddium and Rubidium only draw the normal heights: the game refuses to start with them. Lithium and C2ME work.
 - What you built above and below does not show while the mod is out, and is back with it.
 
 ## Links
