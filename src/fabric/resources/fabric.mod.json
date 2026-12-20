@@ -6,16 +6,16 @@
   "description": "${mod_description}",
   "authors": ["${mod_authors}"],
   "contact": {
-    "sources": "https://github.com/Dreyka-Oas/BoundlessY"
+    "sources": "https://github.com/Dreyka-Oas/BoundlessHeights"
   },
   "license": "${mod_license}",
   "icon": "logo.png",
   "environment": "*",
   "entrypoints": {
-    "main": ["oas.boundlessy.fabric.BoundlessYFabric"],
-    "client": ["oas.boundlessy.fabric.BoundlessYFabricClient"]
+    "main": ["oas.dreyka.boundlessheights.fabric.BoundlessHeightsFabric"],
+    "client": ["oas.dreyka.boundlessheights.fabric.BoundlessHeightsFabricClient"]
   },
-  "mixins": ["boundlessy.mixins.json"],
+  "mixins": ["boundlessheights.mixins.json"],
   "depends": {
     "fabricloader": ">=0.15.0",
     "fabric-api": "*",

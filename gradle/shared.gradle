@@ -1,6 +1,6 @@
 // What every version of every loader has in common.
 version = mod_version
-group = 'oas.dreyka.boundlessy'
+group = 'oas.dreyka.boundlessheights'
 base.archivesName = "${mod_id}-${loader}-${minecraft_version}"
 base.libsDirectory = rootProject.layout.projectDirectory.dir('build/jars')
 
@@ -22,13 +22,13 @@ tasks.withType(JavaCompile).configureEach {
 // The mixins of a version are those its source folders hold, the ones of the client being in mixin/client.
 def mixinsIn = { String folder ->
     sourceSets.main.java.srcDirs.collectMany { root ->
-        new File(root, "oas/boundlessy/mixin/$folder").listFiles({ file -> file.name.endsWith('.java') } as FileFilter)?.toList() ?: []
+        new File(root, "oas/dreyka/boundlessheights/mixin/$folder").listFiles({ file -> file.name.endsWith('.java') } as FileFilter)?.toList() ?: []
     }.collect { '"' + (folder ? "${folder}." : '') + it.name.replace('.java', '') + '"' }.sort().join(', ')
 }
 
 tasks.named('processResources', ProcessResources) {
     def values = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version, mod_license: mod_license, mod_authors: mod_authors,
-                  mod_description: mod_description, minecraft_version: minecraft_version, java_version: java_version,
+                  mod_description: mod_description, minecraft_version: minecraft_version, java_version: java_version, mixin_java: findProperty('mixin_java') ?: java_version,
                   loader_version: loader_version,
                   mixins: mixinsIn(''), client_mixins: mixinsIn('client')]
     inputs.properties values

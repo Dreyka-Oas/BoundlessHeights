@@ -1,8 +1,0 @@
-{
-  "required": true,
-  "package": "oas.boundlessy.mixin",
-  "compatibilityLevel": "JAVA_${java_version}",
-  "mixins": [${mixins}],
-  "client": [${client_mixins}],
-  "injectors": {"defaultRequire": 1}
-}

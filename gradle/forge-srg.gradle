@@ -38,3 +38,30 @@ renamer.classes(tasks.named('jar', Jar)) {
 tasks.named('assemble') {
     dependsOn 'renameJar'
 }
+
+apply from: rootProject.file('gradle/forge-mixins.gradle')
+
+// The names inside the texts of the mixins are translated through a table made while compiling.
+def refmap = "${mod_id}.refmap.json".toString()
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.5.4'
+}
+
+renamer.enableMixinRefmaps {
+    config "${mod_id}.mixins.json"
+    source(sourceSets.main) { refMap = refmap }
+    jar tasks.named('jar', Jar)
+}
+
+tasks.named('renameJar') {
+    mappings renamer.mixin.generatedMappings
+}
+
+tasks.named('processResources', ProcessResources) {
+    inputs.property('refmap', refmap)
+    filesMatching('*.mixins.json') {
+        filter { line -> line.contains('"package"') ? "  \"refmap\": \"$refmap\",\n$line".toString() : line }
+    }
+}

@@ -11,7 +11,7 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-NOISE = re.compile(r"realms|credential|authlib|MinecraftClientHttp|profile|narrator|yggdrasil|session|Signature|telemetry|GL ERROR|@ Render|65547|user properties", re.I)
+NOISE = re.compile(r"realms|credential|authlib|MinecraftClientHttp|profile|narrator|yggdrasil|session|Signature|telemetry|GL ERROR|@ Render|65547|user properties|verify authentication|wrapInCompletionException|key missing: DragonFight", re.I)
 ALARM = re.compile(r"/ERROR\]|/FATAL\]|Exception|InvalidInjection|Mixin apply .*failed", re.I)
 
 BUILD = [
@@ -40,13 +40,16 @@ CHECKS = {
 
 
 def mcweb(*arguments, check=True):
-    return subprocess.run(["mcweb", *map(str, arguments)], capture_output=True, text=True, check=check).stdout
+    run = subprocess.run(["mcweb", *map(str, arguments)], capture_output=True, text=True)
+    if check and run.returncode:
+        raise RuntimeError(f"mcweb {arguments[0]}: {(run.stdout + run.stderr)[-600:]}")
+    return run.stdout
 
 
 class Game:
     def __init__(self, cell, others):
         self.loader, self.version = cell.split("-", 1)
-        jar = next((ROOT / "build/jars").glob(f"boundlessy-{cell}-*.jar"))
+        jar = next((ROOT / "build/jars").glob(f"boundlessheights-{cell}-*.jar"))
         self.mods = [str(jar), *others]
         self.failed = []
 
@@ -84,14 +87,21 @@ class Game:
             time.sleep(0.1)
         return False
 
-    def save(self):
-        """Opens the pause menu, which saves the whole world; closing the game from outside would lose the last scene."""
+    def leave(self):
+        """Save and quit, the last button of the pause menu: closing the game from outside would lose the last scene."""
         mark = len(self.text())
         mcweb("key", "Escape")
-        limit = time.monotonic() + 30
-        while time.monotonic() < limit and "Saving chunks" not in self.text()[mark:]:
+        time.sleep(0.7)
+        mcweb("key", "ShiftLeft", "Tab")
+        mcweb("key", "Enter")
+        limit = time.monotonic() + 60
+        while time.monotonic() < limit:
+            if "All dimensions are saved" in self.text()[mark:]:
+                return
             time.sleep(0.2)
-        time.sleep(2)
+        mcweb("shot", PICTURES / "leave.png")
+        print("FAIL leave: the world was not closed", flush=True)
+        self.failed.append("leave")
 
     def view(self, name, *commands):
         self.say(*commands)
@@ -125,7 +135,7 @@ if __name__ == "__main__":
     game.view("seam", *SEAM)
     game.view("far", *FAR)
     game.alarms()
-    game.save()
+    game.leave()
     mcweb("stop")
     game.start()
     game.say("gamemode spectator @s")

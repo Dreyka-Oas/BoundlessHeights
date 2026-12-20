@@ -1,0 +1,78 @@
+package oas.dreyka.boundlessheights.server;
+
+import java.util.Map;
+import net.minecraft.core.SectionPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.world.level.levelgen.Heightmap;
+import oas.dreyka.boundlessheights.cube.CubeColumn;
+import oas.dreyka.boundlessheights.cube.WideHeightmap;
+
+/**
+ * The part of a column that must be known as soon as its chunk is loaded, before any cube is: which cubes exist, and
+ * the heights and sky reach that depend on them. Kept inside the game's own chunk file, so both always match.
+ */
+public final class ColumnIndex {
+    /** Name of the mod's part in the chunk file. */
+    public static final String KEY = "boundlessheights";
+
+    private ColumnIndex() {
+    }
+
+    /** Null when the chunk is like any other and the game's own data is enough. */
+    public static CompoundTag write(CubeColumn column) {
+        int[] sky = column.sky();
+        if (sky == null || column.stored().isEmpty() && !reachesBelow(column, sky)) {
+            return null;
+        }
+        CompoundTag tag = new CompoundTag();
+        tag.putIntArray("cubes", column.stored().toIntArray());
+        tag.putIntArray("sky", sky.clone());
+        CompoundTag heights = new CompoundTag();
+        for (Map.Entry<Heightmap.Types, Heightmap> entry : column.chunk().getHeightmaps()) {
+            int[] values = ((WideHeightmap) entry.getValue()).boundlessheights$wide();
+            if (values != null) {
+                heights.putIntArray(entry.getKey().getSerializationKey(), values.clone());
+            }
+        }
+        tag.put("heights", heights);
+        return tag;
+    }
+
+    private static boolean reachesBelow(CubeColumn column, int[] sky) {
+        int bottom = SectionPos.sectionToBlockCoord(column.world().minSection());
+        for (int edge : sky) {
+            if (edge != Integer.MIN_VALUE && edge < bottom) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void read(CubeColumn column, CompoundTag tag) {
+        if (tag.get("cubes") instanceof IntArrayTag cubes) {
+            for (int sectionY : cubes.getAsIntArray()) {
+                column.stored().add(sectionY);
+            }
+        }
+        int[] sky = columns(tag, "sky");
+        if (sky == null) {
+            return;
+        }
+        column.widen();
+        column.setSky(sky);
+        if (tag.get("heights") instanceof CompoundTag heights) {
+            for (Map.Entry<Heightmap.Types, Heightmap> entry : column.chunk().getHeightmaps()) {
+                int[] values = columns(heights, entry.getKey().getSerializationKey());
+                if (values != null) {
+                    ((WideHeightmap) entry.getValue()).boundlessheights$setWide(values);
+                }
+            }
+        }
+    }
+
+    /** One value per column of blocks, or null when the file holds anything else. */
+    private static int[] columns(CompoundTag tag, String name) {
+        return tag.get(name) instanceof IntArrayTag values && values.getAsIntArray().length == 256 ? values.getAsIntArray() : null;
+    }
+}

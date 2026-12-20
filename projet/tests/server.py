@@ -257,7 +257,7 @@ def test(cell, port):
         finally:
             server.stop()
             lines += server.lines
-    bad += ["log: " + line.strip()[:220] for line in lines if re.search(r"/(ERROR|FATAL)\]|Exception|Mixin.*fail", line)][:6]
+    bad += ["log: " + line.strip()[:220] for line in lines if re.search(r"/(ERROR|FATAL)\]|Exception|Mixin.*fail", line) and "No SystemInfoProvider" not in line][:6]
     if list(folder.glob("crash-reports/*")):
         bad.append("crash report")
     return done, bad

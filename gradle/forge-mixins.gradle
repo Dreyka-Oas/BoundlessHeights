@@ -1,0 +1,36 @@
+// Mixins on Forge: their list is named in the manifest, and the library they use is carried by versions lacking it.
+def extras = 'io.github.llamalad7:mixinextras'
+def extrasVersion = '0.5.4'
+def carried = findProperty('carries_mixin_extras') == 'true'
+
+configurations { carriedJars { transitive = false } }
+
+dependencies {
+    compileOnly "$extras-common:$extrasVersion"
+    if (carried) {
+        carriedJars "$extras-forge:$extrasVersion"
+    }
+}
+
+tasks.named('jar', Jar) {
+    manifest.attributes('MixinConfigs': "${mod_id}.mixins.json")
+}
+
+if (carried) {
+    def jarName = "mixinextras-forge-${extrasVersion}.jar"
+    def jarList = tasks.register('jarList') {
+        def list = layout.buildDirectory.file('jar-list/metadata.json')
+        def text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([jars: [[
+            identifier: [group: 'io.github.llamalad7', artifact: 'mixinextras-forge'],
+            version: [range: "[$extrasVersion,)".toString(), artifactVersion: extrasVersion],
+            path: "META-INF/jarjar/$jarName".toString(),
+            isObfuscated: false]]]))
+        inputs.property('text', text)
+        outputs.file(list)
+        doLast { list.get().asFile.text = text }
+    }
+    tasks.named('jar', Jar) {
+        from(configurations.carriedJars) { into 'META-INF/jarjar' }
+        from(jarList) { into 'META-INF/jarjar' }
+    }
+}
