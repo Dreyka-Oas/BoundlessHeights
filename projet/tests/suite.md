@@ -21,7 +21,7 @@ needed. A bug found later becomes a new check here. Results go in `results.md`.
 | 2 | Past the last block | `server.py` | Refused with a message, no crash | answer of `setblock` at 1,000,000,100 |
 | 3 | Saving | `server.py` | Chest, lamp, changed rock still there after unloading and after a restart | `data get`, `if block` |
 | 4 | Redstone, pistons, water, falling sand across cubes | `server.py`, `play.py liquids` | As at normal heights | `if block` |
-| 5 | Light | `server.py` | 15 above a roof, 14 beside a lamp, 0 to 1 in the dark, at any depth | light condition |
+| 5 | Light | `server.py` | 15 above a roof, fading block by block from the edge under it and far below, 14 beside a lamp, 0 to 1 in the dark, at any depth | light condition |
 | 6 | Far corner, 990 million blocks on X and Z | `server.py`, `play.py edge` | Stand, walk, build, light, water | commands and mouse |
 | 7 | Home planet | `server.py --planets` | Ground up to the four edges and the bottom, nothing past them, water stops | `fill ... replace`, `if block` |
 | 8 | Old worlds | `server.py --planets` | Never cut | ground at 50,000 without the size file |

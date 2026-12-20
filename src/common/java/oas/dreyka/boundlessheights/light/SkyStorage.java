@@ -7,4 +7,7 @@ public interface SkyStorage extends LightStorage {
     int boundlessheights$nextBelow(long zeroNode, int sectionY);
 
     int boundlessheights$bottom();
+
+    /** Sections made since the last call: no light has crossed their sides yet. */
+    long[] boundlessheights$takeMade();
 }

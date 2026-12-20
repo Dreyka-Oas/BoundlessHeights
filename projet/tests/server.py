@@ -210,6 +210,7 @@ def first_visit(s, check):
     s.put(25, 1996, 25, "minecraft:glowstone")
     s.ask("fill 2 -430 2 12 -420 12 minecraft:air", "filled")
     s.put(7, -425, 7, "minecraft:glowstone")
+    s.ask("fill 8 3000 8 24 3000 24 minecraft:stone", "filled")
     s.ticks(20)
     lights(s, check)
     far_corner(s, check)
@@ -265,10 +266,15 @@ def far_corner_stays(s, check, when):
 
 
 def lights(s, check):
-    check("full daylight above a roof", light(s, 25, 2001, 25, 15))
-    check("lamp under a roof", light(s, 25, 1995, 25, 14))
-    check("lamp far below", light(s, 7, -424, 7, 14) and light(s, 9, -425, 7, 13))
-    check("dark far below", light(s, 12, -430, 2, 0) or light(s, 12, -430, 2, 1))
+    def lit(x, y, z, *levels):
+        return s.soon(lambda: any(light(s, x, y, z, level) for level in levels), 20)
+
+    check("full daylight above a roof", lit(25, 3001, 25, 15))
+    check("lamp under a roof", lit(25, 1995, 25, 14))
+    check("lamp far below", lit(7, -424, 7, 14) and lit(9, -425, 7, 13))
+    check("dark far below", lit(12, -430, 2, 0, 1))
+    for y in (2998, 2990, 2500):
+        check(f"daylight fades under a roof, at {y}", lit(25, y, 14, 15) and lit(11, y, 14, 11) and lit(16, y, 14, 8))
 
 
 def still_there(s, check, when):
@@ -281,6 +287,8 @@ def still_there(s, check, when):
     check(f"{when}: rock changed by hand", "No blocks" in (s.ask("fill 16 -400 16 31 -385 31 minecraft:smooth_stone replace #minecraft:base_stone_overworld", r"No blocks|Successfully") or ""))
     far_corner_stays(s, check, when)
     s.block(25, 2000, 25, "minecraft:stone"), s.block(25, 1996, 25, "minecraft:glowstone"), s.block(7, -425, 7, "minecraft:glowstone")
+    for x, z in ((8, 8), (20, 8), (8, 20), (20, 20)):
+        check(f"{when}: roof at {x}, {z}", s.block(x, 3000, z, "minecraft:stone"))
     s.ticks(5)
     lights(s, lambda name, ok: check(f"{when}: {name}", ok))
 

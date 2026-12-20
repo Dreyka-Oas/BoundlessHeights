@@ -1,5 +1,6 @@
 package oas.dreyka.boundlessheights.mixin;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.chunk.DataLayer;
@@ -24,6 +25,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SkyLightSectionStorageMixin extends LayerLightSectionStorage implements SkyStorage {
     @Unique
     private final ColumnLayers boundlessheights$layers = new ColumnLayers();
+    @Unique
+    private final LongOpenHashSet boundlessheights$made = new LongOpenHashSet();
 
     private SkyLightSectionStorageMixin() {
         super(null, null, null);
@@ -47,6 +50,13 @@ public abstract class SkyLightSectionStorageMixin extends LayerLightSectionStora
     @Override
     public int boundlessheights$bottom() {
         return ((SkyDataLayerStorageMapAccessor) (Object) updatingSectionData).boundlessheights$lowest();
+    }
+
+    @Override
+    public long[] boundlessheights$takeMade() {
+        long[] made = boundlessheights$made.toLongArray();
+        boundlessheights$made.clear();
+        return made;
     }
 
     /**
@@ -138,6 +148,7 @@ public abstract class SkyLightSectionStorageMixin extends LayerLightSectionStora
         if (edges == null) {
             return above == null ? new DataLayer(15) : repeatFirstLayer(above);
         }
+        boundlessheights$made.add(sectionNode);
         return boundlessheights$layerUnder(edges, SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode)), above, SectionPos.sectionToBlockCoord(sectionY));
     }
 

@@ -18,6 +18,9 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Lights one loaded cube: its lamps, the sky above it, and the light waiting at its six sides. */
 @Mixin(LightEngine.class)
@@ -64,6 +67,34 @@ public abstract class LightEngineMixin implements CubeLightEngine {
                         enqueueIncrease(node, LightEngine.QueueEntry.increaseLightFromEmission(emission, !state.canOcclude() || !state.useShapeForLightOcclusion()));
                     }
                     if (Game.lightDampening(state) < 15 && boundlessheights$touches(litSides, x, y, z)) {
+                        enqueueDecrease(node, LightEngine.QueueEntry.decreaseAllDirections(1));
+                    }
+                }
+            }
+        }
+    }
+
+    /** A section made under a roof starts dark: lets in the light around it, and sends its own to its darker neighbours. */
+    @Inject(method = "runLightUpdates", at = @At("HEAD"))
+    private void boundlessheights$lightMade(CallbackInfoReturnable<Integer> info) {
+        if (storage instanceof SkyStorage levels) {
+            for (long node : levels.boundlessheights$takeMade()) {
+                if (levels.boundlessheights$stores(node)) {
+                    boundlessheights$joinNeighbors(levels, SectionPos.of(node));
+                }
+            }
+        }
+    }
+
+    @Unique
+    private void boundlessheights$joinNeighbors(LightStorage levels, SectionPos pos) {
+        int[] sky = boundlessheights$skyAround(pos);
+        boolean[] litSides = boundlessheights$litSides(levels, pos);
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) {
+                for (int y = 0; y < 16; y++) {
+                    long node = BlockPos.asLong(pos.minBlockX() + x, pos.minBlockY() + y, pos.minBlockZ() + z);
+                    if (!boundlessheights$lightSource(levels, node, sky, x, pos.minBlockY() + y, z) && boundlessheights$touches(litSides, x, y, z)) {
                         enqueueDecrease(node, LightEngine.QueueEntry.decreaseAllDirections(1));
                     }
                 }
