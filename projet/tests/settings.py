@@ -43,7 +43,7 @@ def visit(cell, setup, look, done, bad):
     file.parent.mkdir(parents=True)
     if setup is not None:
         file.write_text(setup)
-    wait_for_room(150)
+    wait_for_room(250)
     s = server.Server(command, folder, folder / f"settings-{look.__name__}.log", old)
     try:
         if not s.wait(r"Done \(", 300):

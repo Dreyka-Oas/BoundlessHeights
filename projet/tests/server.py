@@ -397,7 +397,7 @@ def without_the_mod(command, folder, old, check):
     aside = folder / jar.name
     for name, there in (("without the mod", False), ("with the mod again", True)):
         jar.replace(aside) if not there else aside.replace(jar)
-        wait_for_room(150)
+        wait_for_room(250)
         server = Server(command, folder, folder / f"{name.replace(' ', '-')}.log", old)
         try:
             check(f"{name}: starts", server.wait(r"Done \(", 300))
@@ -428,7 +428,7 @@ def test(cell, planets):
             check("size of the planet remembered", [file.read_text().split()[-1] for file in size if file.exists()] == ["half=50000"])
             for file in size:
                 file.unlink(missing_ok=True)
-        wait_for_room(150)
+        wait_for_room(250)
         server = Server(command, folder, folder / f"visit{visit}.log", old)
         try:
             if not server.wait(r"Done \(", 300):
@@ -443,8 +443,14 @@ def test(cell, planets):
                 server.ticks(500)
             stays(server, check, "after unloading" if visit == 1 else "after a restart")
             if visit == 2:
-                # The plain game refuses to open a world told to keep land loaded past 30 million blocks.
-                server.ask("forceload remove all", "no longer|No chunks|Unmarked")
+                # The plain game refuses to open a world told to keep land loaded past 30 million blocks, and its
+                # own "remove all" can leave one behind.
+                for _ in range(5):
+                    server.ask("forceload remove all", "no longer|No chunks|Unmarked")
+                    if "No force loaded" in (server.ask("forceload query", r"force loaded chunk") or ""):
+                        break
+                else:
+                    bad.append("forceload remove all leaves chunks")
         finally:
             server.stop()
             lines += server.lines
