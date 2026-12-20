@@ -5,12 +5,12 @@ import oas.dreyka.boundlessheights.cube.WidePos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 
-/** Every packed position of the game goes through these four methods; they now leave 22 bits to the height. */
+/** Every packed position of the game goes through these four methods; they now have room for any distance. */
 @Mixin(BlockPos.class)
 public abstract class BlockPosMixin {
     /**
      * @author Dreyka Oas
-     * @reason More bits for the height
+     * @reason Room for any distance
      */
     @Overwrite
     public static int getX(long packed) {
@@ -19,7 +19,7 @@ public abstract class BlockPosMixin {
 
     /**
      * @author Dreyka Oas
-     * @reason More bits for the height
+     * @reason Room for any distance
      */
     @Overwrite
     public static int getY(long packed) {
@@ -28,7 +28,7 @@ public abstract class BlockPosMixin {
 
     /**
      * @author Dreyka Oas
-     * @reason More bits for the height
+     * @reason Room for any distance
      */
     @Overwrite
     public static int getZ(long packed) {
@@ -37,7 +37,7 @@ public abstract class BlockPosMixin {
 
     /**
      * @author Dreyka Oas
-     * @reason More bits for the height
+     * @reason Room for any distance
      */
     @Overwrite
     public static long asLong(int x, int y, int z) {

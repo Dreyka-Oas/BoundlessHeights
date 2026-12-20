@@ -13,6 +13,9 @@ import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from client import wait_for_room
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HOME = pathlib.Path.home() if (pathlib.Path.home() / ".local/share/mcweb").exists() else pathlib.Path("/home/dreykaoas")
 SERVERS = pathlib.Path("/root/.cache/boundlessy/servers")
@@ -111,6 +114,16 @@ class Server:
             return
         self.ask(f"tick sprint {count}", r"Sprint completed", 120)
 
+    def soon(self, condition, seconds=60):
+        """Far land loads in real time, however fast the game time passes: asks again until it holds."""
+        end = time.time() + seconds
+        while not condition():
+            if time.time() > end:
+                return False
+            self.ticks(20)
+            time.sleep(0.2)
+        return True
+
     def stop(self):
         if self.process.poll() is None:
             try:
@@ -120,8 +133,10 @@ class Server:
                 self.process.kill()
 
 
-FAR = 999_000
-BUILDS = [(8, y, 8) for y in (319, 320, 335, 336, 1000, 5000, FAR, -65, -300, -5000, -FAR)]
+FAR = 999_999_000  # close to the last block; must be a multiple of 8 so that a position keeps its decimals
+BUILDS = [(8, y, 8) for y in (319, 320, 335, 336, 1000, 5000, 999_000, 600_000_000, FAR, -65, -300, -5000, -999_000, -FAR)]
+# A corner of the world as far as it goes: X, Z.
+EDGE = (990_000_000, -990_000_000)
 # The key naming the kind of a condition changed over the versions: both are given, the game ignores the other.
 LIT = '{condition:"minecraft:location_check",type:"minecraft:location_check",predicate:{light:{light:%d}}}'
 
@@ -155,7 +170,7 @@ def first_visit(s, check):
         s.put(x, y, z, "minecraft:gold_block") or check(f"build at {y}", False)
     for x, y, z in BUILDS:
         check(f"block at {y}", s.block(x, y, z, "minecraft:gold_block"))
-    check("build past the limit refused", not s.put(8, 1_000_100, 8, "minecraft:gold_block"))
+    check("build past the limit refused", not s.put(8, 1_000_000_100, 8, "minecraft:gold_block"))
     check("fill across the old ceiling", "64" in (s.ask("fill 0 310 0 0 373 0 minecraft:glass", r"filled|<--") or ""))
 
     s.put(4, 1000, 4, 'minecraft:chest{Items:[{Slot:0b,id:"minecraft:diamond",count:7,Count:7b}]}')
@@ -189,15 +204,41 @@ def first_visit(s, check):
     s.put(7, -425, 7, "minecraft:glowstone")
     s.ticks(20)
     lights(s, check)
+    far_corner(s, check)
 
     s.say("execute positioned 8 0 8 positioned over motion_blocking run summon minecraft:marker ~ ~ ~ {Tags:[\"top\"]}")
-    check("highest block found", f"{FAR + 1}.0d" in (s.ask("data get entity @e[tag=top,limit=1] Pos", r"entity data|No entity") or ""))
+    check("highest block found", "9.99999001E8d" in (s.ask("data get entity @e[tag=top,limit=1] Pos", r"entity data|No entity") or ""))
     s.say("kill @e[tag=top]")
 
     for world, y in (("the_nether", 3000), ("the_nether", -700), ("the_end", 3000), ("the_end", -700)):
         check(f"{world} at {y}", s.put(5, y, 5, "minecraft:gold_block", world) and s.block(5, y, 5, "minecraft:gold_block", world))
     check("nether ground goes down", not s.block(5, -300, 5, "minecraft:air", "the_nether") or not s.block(9, -310, 9, "minecraft:air", "the_nether"))
     check("nothing under the end", s.block(9, -300, 9, "minecraft:air", "the_end"))
+
+
+def far_corner(s, check):
+    x, z = EDGE
+    s.ask(f"execute in minecraft:overworld run forceload add {x} {z} {x + 31} {z + 31}", r"force loaded|Marked|<--")
+    s.ticks(60)
+    for y in (200, 5000, 990_000_000, -990_000_000):
+        s.ask(f"fill {x} {y} {z} {x + 12} {y} {z + 12} minecraft:stone", "filled")
+        s.ask(f"fill {x} {y - 12} {z} {x + 12} {y - 1} {z + 12} minecraft:air", "filled|No blocks")
+        check(f"far corner, build at {y}", s.put(x + 1, y + 1, z + 1, "minecraft:gold_block"))
+        s.put(x + 6, y - 4, z + 6, "minecraft:glowstone")
+    s.ask(f"summon minecraft:armor_stand {x + 3}.5 203 {z + 3}.5 {{Tags:[far]}}", "Summoned")
+    s.put(x + 9, 5003, z + 9, "minecraft:water")
+    for y in (200, 5000, 990_000_000, -990_000_000):
+        check(f"far corner, light at {y}", s.soon(lambda: light(s, x + 6, y - 3, z + 6, 14) and light(s, x + 8, y - 4, z + 6, 13)))
+    # Higher and lower, creatures wait for a player: play.py checks them.
+    check("far corner, falls and stands", s.soon(lambda: s.passes(f"positioned {x + 3}.5 201 {z + 3}.5 if entity @e[tag=far,distance=..0.6]")))
+    check("far corner, water runs", s.soon(lambda: s.block(x + 8, 5001, z + 9, "minecraft:water")))
+    s.ask("kill @e[tag=far]", "Killed|No entity")
+
+
+def far_corner_stays(s, check, when):
+    x, z = EDGE
+    for y in (200, 5000, 990_000_000, -990_000_000):
+        check(f"{when}: far corner at {y}", s.block(x + 1, y + 1, z + 1, "minecraft:gold_block"))
 
 
 def lights(s, check):
@@ -215,6 +256,7 @@ def still_there(s, check, when):
     check(f"{when}: nether", s.block(5, -700, 5, "minecraft:gold_block", "the_nether"))
     check(f"{when}: end", s.block(5, 3000, 5, "minecraft:gold_block", "the_end"))
     check(f"{when}: rock changed by hand", "No blocks" in (s.ask("fill 16 -400 16 31 -385 31 minecraft:smooth_stone replace #minecraft:base_stone_overworld", r"No blocks|Successfully") or ""))
+    far_corner_stays(s, check, when)
     s.block(25, 2000, 25, "minecraft:stone"), s.block(25, 1996, 25, "minecraft:glowstone"), s.block(7, -425, 7, "minecraft:glowstone")
     s.ticks(5)
     lights(s, lambda name, ok: check(f"{when}: {name}", ok))
@@ -243,6 +285,7 @@ def test(cell, port):
     subprocess.run([sys.executable, "-I", str(GUARD), "wait", "--ram-gb", "3"], stdout=subprocess.DEVNULL, check=True)
     lines = []
     for visit in (1, 2):
+        wait_for_room(100)
         server = Server(command, folder, folder / f"visit{visit}.log", old)
         try:
             if not server.wait(r"Done \(", 300):

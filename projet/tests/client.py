@@ -46,6 +46,17 @@ def mcweb(*arguments, check=True):
     return run.stdout
 
 
+def wait_for_room(threads, seconds=900):
+    """The box allows a fixed number of threads for everyone; going past it makes every program fail, not only ours."""
+    group = pathlib.Path("/sys/fs/cgroup")
+    most = (group / "pids.max").read_text().strip() if (group / "pids.max").exists() else "max"
+    end = time.time() + seconds
+    while most != "max" and int(most) - int((group / "pids.current").read_text()) < threads:
+        if time.time() > end:
+            sys.exit(f"no room for {threads} more threads in the box")
+        time.sleep(3)
+
+
 class Game:
     def __init__(self, cell, others):
         self.loader, self.version = cell.split("-", 1)
@@ -54,6 +65,7 @@ class Game:
         self.failed = []
 
     def start(self, *options):
+        wait_for_room(170)
         out = mcweb("play", self.version, self.loader, *self.mods, "--lock", "--chunks", 8, *options)
         print(out.strip().splitlines()[-1], flush=True)
         self.log = pathlib.Path(json.loads(mcweb("status"))["log"])

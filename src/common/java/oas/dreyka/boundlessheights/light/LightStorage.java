@@ -11,4 +11,9 @@ public interface LightStorage {
     void boundlessheights$setLevel(long blockNode, int level);
 
     DataLayer boundlessheights$layer(long sectionNode);
+
+    /** The layer of a section, made if needed, about to be changed; null where the section keeps no light. */
+    DataLayer boundlessheights$layerToWrite(long sectionNode);
+
+    void boundlessheights$enable(long zeroNode, boolean enabled);
 }

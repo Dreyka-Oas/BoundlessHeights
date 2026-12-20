@@ -1,7 +1,8 @@
 package oas.dreyka.boundlessheights.mixin;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.LevelReader;
 import oas.dreyka.boundlessheights.BoundlessHeights;
 import oas.dreyka.boundlessheights.compat.Game;
 import oas.dreyka.boundlessheights.cube.CubicLevel;
@@ -17,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Gives each world its cubes and lets blocks exist far outside the normal height range. */
 @Mixin(Level.class)
-public abstract class LevelMixin implements CubicLevel, LevelHeightAccessor {
+public abstract class LevelMixin implements CubicLevel, LevelReader {
     @Unique
     private LevelCubes boundlessheights$cubes;
 
@@ -44,11 +45,12 @@ public abstract class LevelMixin implements CubicLevel, LevelHeightAccessor {
     }
 
     /** Same as the game's own check, without refusing what is above or below the normal range. */
+    @Override
     public boolean hasChunksAt(int x0, int y0, int z0, int x1, int y1, int z1) {
         return (boundlessheights$cubes.isEnabled() || y1 >= Game.minY(this) && y0 < Game.minY(this) + getHeight()) && ((Level) (Object) this).hasChunksAt(x0, z0, x1, z1);
     }
 
-    @ModifyConstant(method = "isInWorldBoundsHorizontal", constant = {@Constant(intValue = 30000000), @Constant(intValue = -30000000)})
+    @ModifyConstant(method = {"isInWorldBoundsHorizontal", "getHeight(Lnet/minecraft/world/level/levelgen/Heightmap$Types;II)I"}, constant = {@Constant(intValue = 30000000), @Constant(intValue = -30000000)})
     private static int boundlessheights$horizontalLimit(int limit) {
         return Integer.signum(limit) * WidePos.LIMIT;
     }
@@ -56,5 +58,11 @@ public abstract class LevelMixin implements CubicLevel, LevelHeightAccessor {
     @ModifyConstant(method = "isOutsideSpawnableHeight", constant = {@Constant(intValue = 20000000), @Constant(intValue = -20000000)})
     private static int boundlessheights$spawnableLimit(int limit) {
         return Integer.signum(limit) * WidePos.LIMIT;
+    }
+
+    /** Same as the game's own, without its edge at 30 million blocks. */
+    @Override
+    public int getMaxLocalRawBrightness(BlockPos pos, int skyDarkening) {
+        return ((Level) (Object) this).getRawBrightness(pos, skyDarkening);
     }
 }

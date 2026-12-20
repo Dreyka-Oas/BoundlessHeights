@@ -20,6 +20,12 @@ public abstract class LayerLightSectionStorageMixin implements LightStorage {
     @Shadow
     protected abstract DataLayer getDataLayer(long sectionNode, boolean updating);
 
+    @Shadow
+    protected abstract DataLayer getDataLayerToWrite(long sectionNode);
+
+    @Shadow
+    protected abstract void setLightEnabled(long zeroNode, boolean enabled);
+
     @Override
     public boolean boundlessheights$stores(long sectionNode) {
         return storingLightForSection(sectionNode);
@@ -38,5 +44,15 @@ public abstract class LayerLightSectionStorageMixin implements LightStorage {
     @Override
     public DataLayer boundlessheights$layer(long sectionNode) {
         return getDataLayer(sectionNode, true);
+    }
+
+    @Override
+    public DataLayer boundlessheights$layerToWrite(long sectionNode) {
+        return getDataLayerToWrite(sectionNode);
+    }
+
+    @Override
+    public void boundlessheights$enable(long zeroNode, boolean enabled) {
+        setLightEnabled(zeroNode, enabled);
     }
 }
