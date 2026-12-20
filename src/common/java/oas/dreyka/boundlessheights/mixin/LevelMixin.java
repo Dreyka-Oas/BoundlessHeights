@@ -1,6 +1,7 @@
 package oas.dreyka.boundlessheights.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -10,6 +11,7 @@ import oas.dreyka.boundlessheights.cube.CubicLevel;
 import oas.dreyka.boundlessheights.cube.LevelCubes;
 import oas.dreyka.boundlessheights.cube.WidePos;
 import oas.dreyka.boundlessheights.planet.PlaceRain;
+import oas.dreyka.boundlessheights.server.ServerCubes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -66,6 +68,12 @@ public abstract class LevelMixin implements CubicLevel, LevelReader {
     @ModifyExpressionValue(method = Game.RAIN_CHECK, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;isRaining()Z"))
     private boolean boundlessheights$rainOfPlace(boolean raining, BlockPos pos) {
         return PlaceRain.falls((Level) (Object) this, pos, raining);
+    }
+
+    /** Chests, furnaces and pistons rest where nobody is close enough in height. */
+    @ModifyReturnValue(method = "shouldTickBlocksAt(Lnet/minecraft/core/BlockPos;)Z", at = @At("RETURN"))
+    private boolean boundlessheights$restWhenFar(boolean ticks, BlockPos pos) {
+        return ticks && !(boundlessheights$cubes instanceof ServerCubes cubes && cubes.isPaused(pos));
     }
 
     /** Same as the game's own, without its edge at 30 million blocks. */

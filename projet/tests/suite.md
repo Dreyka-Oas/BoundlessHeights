@@ -39,4 +39,5 @@ needed. A bug found later becomes a new check here. Results go in `results.md`.
 | 20 | Sun and Moon | `server.py`, `play.py astres` | Ground, craters, core and underside there; the Sun burns a cow, not a blaze nor a creative player; landing on the Moon does not hurt | `if block`, `data get`, pictures |
 | 21 | Earth, Sun and Moon removed, moved, resized | `settings.py` | A new world is empty, the Moon is at its new place and size | `fill ... replace`, `if block` |
 | 22 | Cave size, lava, amount of ores, time kept loaded | `settings.py` | Ground follows each of them | `fill ... replace` |
-| 23 | Opened without the mod | `server.py --planets` | The world loads and normal heights are whole | log, `if block` |
+| 23 | Opened without the mod, then with it again | `server.py` | Normal heights whole without it; every block at every height back with it, though the plain game saved the chunks | log, `if block` |
+| 24 | Distances in width and in height | `play.py distances` | Past the simulation height nothing moves, and it goes on when the player comes; "same height" copies the width; the game's own distances follow | sand, cow, hopper with `execute if`, log, picture |

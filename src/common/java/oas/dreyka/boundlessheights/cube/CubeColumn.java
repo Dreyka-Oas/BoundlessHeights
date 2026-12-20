@@ -3,6 +3,7 @@ package oas.dreyka.boundlessheights.cube;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.Collection;
 import java.util.Map;
 import net.minecraft.core.SectionPos;
@@ -29,6 +30,7 @@ public final class CubeColumn {
     private volatile Int2ObjectOpenHashMap<Cube> cubes = NONE;
     private volatile int[] sky;
     private final IntOpenHashSet stored = new IntOpenHashSet();
+    private boolean listed;
 
     public CubeColumn(LevelChunk chunk, LevelCubes world) {
         this.chunk = chunk;
@@ -186,7 +188,29 @@ public final class CubeColumn {
     }
 
     /** Sections whose cube was changed by someone, so it is on disk or about to be. World thread only. */
-    public IntOpenHashSet stored() {
+    public IntSet stored() {
         return stored;
+    }
+
+    public void addStored(int sectionY) {
+        if (stored.add(sectionY)) {
+            listed = false;
+        }
+    }
+
+    /** Nothing readable is left of that cube. */
+    public void forgetStored(int sectionY) {
+        if (stored.remove(sectionY)) {
+            listed = false;
+        }
+    }
+
+    /** True while the list of cubes on disk, apart from the chunk file, is the same as {@link #stored}. */
+    public boolean isListed() {
+        return listed;
+    }
+
+    public void setListed() {
+        listed = true;
     }
 }

@@ -109,4 +109,9 @@ public final class Game {
     public static int viewDistance(ServerPlayer player) {
         return Integer.MAX_VALUE;
     }
+
+    /** Is this chunk kept loaded by a command? */
+    public static boolean isForced(ServerLevel level, long chunk) {
+        return level.getForcedChunks().contains(chunk);
+    }
 }

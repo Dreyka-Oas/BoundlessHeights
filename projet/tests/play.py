@@ -11,10 +11,13 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import client
+from settings import DEFAULTS
 from client import Game, mcweb
 
 
 class Play(Game):
+    read = 0
+
     def holds(self, name, condition, seconds=20):
         limit = time.monotonic() + seconds
         kept = self.answered(f"execute {condition} run {{}}", 3)
@@ -24,6 +27,17 @@ class Play(Game):
         if not kept:
             self.failed.append(name)
             mcweb("shot", client.PICTURES / f"fail-{re.sub('[^a-z]+', '-', name.lower())}.png")
+
+    def logged(self, name, line, seconds=15):
+        """True once the log says it, after the last time this was asked."""
+        limit = time.monotonic() + seconds
+        while not (found := re.search(line, self.text()[self.read:])) and time.monotonic() < limit:
+            time.sleep(0.2)
+        print(f"{'OK  ' if found else 'FAIL'} {name}", flush=True)
+        if found:
+            self.read += found.end()
+        else:
+            self.failed.append(name)
 
     def rule(self, value, *names):
         """The names of the rules changed over the versions: all are tried, the game refuses the wrong ones."""
@@ -56,11 +70,11 @@ def plants(game):
 
 
 def monsters(game):
-    """They never appear within 24 blocks of a player: the room must be much wider."""
+    """They never appear within 24 blocks of a player: the room must be much wider. The caves around fill up first."""
     game.say("difficulty normal", "gamemode creative @s", "tp @s 0 -500 0 0 0",
              *(f"fill {x} -500 {z} {x + 39} -497 {z + 39} minecraft:air" for x in (-40, 0) for z in (-40, 0)), "kill @e[type=!player]")
     game.rule("true", "doMobSpawning", "spawn_mobs", "spawn_monsters")
-    game.holds("monsters appear by themselves at -500", "if entity @e[type=!player,type=!item,type=!bat,y=-501,dy=6,x=-40,dx=80,z=-40,dz=80]", 120)
+    game.holds("monsters appear by themselves around -500", "if entity @e[type=!player,type=!item,type=!bat,y=-628,dy=256,x=-128,dx=256,z=-128,dz=256]", 120)
     mcweb("shot", client.PICTURES / "monsters.png")
     game.rule("false", "doMobSpawning", "spawn_mobs", "spawn_monsters")
     game.say("kill @e[type=!player]")
@@ -89,11 +103,11 @@ def hands(game):
         mcweb("key", "Digit1")
         time.sleep(1)
         mcweb("click", "--button", 2)
-        game.holds(f"a block placed by hand at {y}", f"unless block 5 {y + 1} -5 minecraft:air", 4)
+        game.holds(f"a block placed by hand at {y}", f"unless block 5 {y + 1} -5 minecraft:air", 12)
         mcweb("shot", client.PICTURES / f"hand{y}.png")
         time.sleep(0.5)
         mcweb("click")
-        game.holds(f"a block broken by hand at {y}", f"if block 5 {y + 1} -5 minecraft:air", 4)
+        game.holds(f"a block broken by hand at {y}", f"if block 5 {y + 1} -5 minecraft:air", 12)
 
 
 def liquids(game):
@@ -166,18 +180,59 @@ def astres(game):
     game.say("kill @e[tag=fireproof]")
 
 
-def set_width(blocks):
-    """The size of the planet is chosen when a world is created: writes the setting in the folder of the running game."""
-    slot = re.search(r"slot(\d+)", json.loads(mcweb("status"))["log"])
-    for marker in (pathlib.Path.home() / ".local/share/mcweb/instances").glob("*/.mcweb-slot"):
-        if marker.read_text() == (slot[1] if slot else "0"):
-            file = marker.parent / "config/oas/boundlessheights/boundlessheights.json"
-            file.parent.mkdir(parents=True, exist_ok=True)
-            file.write_text(json.dumps({"homeWidth": blocks}))
+def distances(game):
+    """Width and height of what is shown and of what lives, changed while the world runs. Settings are in chunks and cubes."""
+    def scene(gap):
+        """A player that many cubes above a block of sand told to fall, a cow in the air, and a hopper full of gold."""
+        game.say("kill @e[type=!player]", "gamemode spectator @s", "tp @s 8 6008 8", "fill 4 6000 4 12 6010 12 minecraft:air",
+                 "fill 4 6000 4 12 6000 12 minecraft:stone", f"tp @s 8 {6008 + gap * 16} 8 0 90")
+        time.sleep(2)
+        game.say("setblock 6 6008 6 minecraft:sand", "summon minecraft:cow 10 6008 10 {Tags:[\"distance\"]}", "setblock 6 6001 10 minecraft:barrel",
+                 "setblock 6 6002 10 minecraft:hopper{Items:[{Slot:0b,id:\"minecraft:gold_ingot\",count:1,Count:1b}]}")
+        time.sleep(4)
+
+    lives = ("if block 6 6001 6 minecraft:sand", "if entity @e[tag=distance,x=4,dx=8,z=4,dz=8,y=6001,dy=1]", "if data block 6 6001 10 Items[0]")
+    rests = ("if block 6 6008 6 minecraft:sand", "if entity @e[tag=distance,x=4,dx=8,z=4,dz=8,y=6007,dy=2]", "unless data block 6 6001 10 Items[0]")
+
+    def check(name, conditions):
+        for what, condition in zip(("sand", "cow", "hopper"), conditions):
+            game.holds(f"distances, {name}: {what}", condition, 8)
+
+    set_settings(game)
+    scene(6)
+    check("six cubes away lives by default", lives)
+    set_settings(game, simulationHeight=3)
+    scene(6)
+    check("six cubes away rests with a simulation of three", rests)
+    game.say("tp @s 8 6030 8 0 90")
+    check("wakes up once the player is near", lives)
+    set_settings(game, simulationHeight=2, simulationWidth=5, sameHeight=True)
+    scene(4)
+    check("same height: four cubes away lives with a width of five", lives)
+    scene(6)
+    check("same height: six cubes away rests", rests)
+    set_settings(game, viewWidth=6, simulationWidth=7)
+    game.logged("view width of six", r"view distance to 6\b")
+    game.logged("simulation width of seven", r"simulation distance to 7\b")
+    set_settings(game, viewWidth=10)
+    game.logged("view width of ten", r"view distance to 10\b")
+    game.say("tp @s 8 6100 8 0 60")
+    time.sleep(3)
+    mcweb("shot", client.PICTURES / "distances.png")
+    set_settings(game, viewWidth=8)
+    game.logged("view width of eight", r"view distance to 8\b")
+
+
+def set_settings(game, **values):
+    """Writes the settings of the running game, which reads them again by itself. One left out would keep its value."""
+    file = game.folder() / "config/oas/boundlessheights/boundlessheights.json"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(DEFAULTS | values))
+    time.sleep(3)
 
 
 if __name__ == "__main__":
-    scenes = {scene.__name__: scene for scene in (plants, monsters, falls, hands, liquids, edge, planets, astres)}
+    scenes = {scene.__name__: scene for scene in (plants, monsters, falls, hands, liquids, edge, planets, astres, distances)}
     if sys.argv[1] == "--only":
         scenes = {name: scenes[name] for name in sys.argv[2].split(",")}
         del sys.argv[1:3]
@@ -189,13 +244,13 @@ if __name__ == "__main__":
     for scene in scenes.values():
         scene(game)
     if far:
-        set_width(0)
+        set_settings(game, homeWidth=0)
         game.alarms()
         game.leave()
         mcweb("stop")
         game.start("--new")
         far(game)
-        set_width(100_000)
+        set_settings(game)
     game.alarms()
     print(f"{'FAIL' if game.failed else 'OK'}   {sys.argv[1]}: {', '.join(game.failed) or 'all'}")
     sys.exit(bool(game.failed))

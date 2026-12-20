@@ -1,11 +1,14 @@
 package oas.dreyka.boundlessheights.mixin;
 
 import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProgressListener;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.material.Fluid;
 import oas.dreyka.boundlessheights.cube.CubicLevel;
 import oas.dreyka.boundlessheights.server.DimensionFolder;
 import oas.dreyka.boundlessheights.server.ServerCubes;
@@ -18,6 +21,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Runs the cubes of a world along with the world itself: opening, ticking, saving, closing. */
 @Mixin(ServerLevel.class)
 public abstract class ServerLevelMixin {
+    /** Ticks before a block too far in height looks again whether someone came closer. */
+    @Unique
+    private static final int PAUSE = 20;
+
     @Unique
     private ServerCubes boundlessheights$server() {
         return (ServerCubes) CubicLevel.of((ServerLevel) (Object) this);
@@ -43,6 +50,22 @@ public abstract class ServerLevelMixin {
     @Inject(method = "tickNonPassenger", at = @At("HEAD"), cancellable = true)
     private void boundlessheights$waitForPlayers(Entity entity, CallbackInfo info) {
         if (!boundlessheights$server().mayTick(entity)) {
+            info.cancel();
+        }
+    }
+
+    @Inject(method = "tickBlock", at = @At("HEAD"), cancellable = true)
+    private void boundlessheights$holdBlock(BlockPos pos, Block block, CallbackInfo info) {
+        if (boundlessheights$server().isPaused(pos)) {
+            ((ServerLevel) (Object) this).scheduleTick(pos, block, PAUSE);
+            info.cancel();
+        }
+    }
+
+    @Inject(method = "tickFluid", at = @At("HEAD"), cancellable = true)
+    private void boundlessheights$holdFluid(BlockPos pos, Fluid fluid, CallbackInfo info) {
+        if (boundlessheights$server().isPaused(pos)) {
+            ((ServerLevel) (Object) this).scheduleTick(pos, fluid, PAUSE);
             info.cancel();
         }
     }

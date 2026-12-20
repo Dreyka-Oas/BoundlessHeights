@@ -36,8 +36,17 @@ public final class Settings {
     private static final BoolOption SUN_BURNS = PLANETS.bool("sunBurns", true);
     private static final BallOptions MOON = new BallOptions("moon", SkyPlan.DEFAULT.moon());
 
+    /** What the picture of the game can hold above and below the eyes. */
+    public static final int HIGHEST_VIEW = 24;
+    private static final int WIDEST_VIEW = 32;
+    private static final OptionGroup DISTANCES = OPTIONS.rules("distances");
+    private static final BoolOption SAME_HEIGHT = DISTANCES.bool("sameHeight", false);
+    private static final IntOption VIEW_WIDTH = DISTANCES.integer("viewWidth", 0, 0, WIDEST_VIEW);
+    private static final IntOption VIEW_HEIGHT = DISTANCES.integer("viewHeight", 8, 2, HIGHEST_VIEW);
+    private static final IntOption SIMULATION_WIDTH = DISTANCES.integer("simulationWidth", 0, 0, WIDEST_VIEW);
+    private static final IntOption SIMULATION_HEIGHT = DISTANCES.integer("simulationHeight", 8, 2, HIGHEST_VIEW);
+
     private static final OptionGroup LOADING = OPTIONS.rules("loading");
-    private static final IntOption VERTICAL_DISTANCE = LOADING.integer("verticalDistance", 8, 2, 32);
     private static final IntOption CUBES_PER_TICK = LOADING.integer("cubesPerTick", 48, 1, 512);
     private static final IntOption KEEP_SECONDS = LOADING.integer("keepSeconds", 10, 1, 600);
 
@@ -116,9 +125,28 @@ public final class Settings {
         return KEEP_SECONDS.get() * 20;
     }
 
-    /** How many cubes are kept around each player, up and down. */
-    public static int verticalDistance() {
-        return VERTICAL_DISTANCE.get();
+    /** Chunks shown around each player, or 0 to leave the choice to the game. */
+    public static int viewWidth() {
+        return atLeast(2, VIEW_WIDTH.get());
+    }
+
+    /** Chunks that live around each player, or 0 to leave the choice to the game, which accepts no less than five. */
+    public static int simulationWidth() {
+        return atLeast(5, SIMULATION_WIDTH.get());
+    }
+
+    private static int atLeast(int least, int width) {
+        return width == 0 ? 0 : Math.max(least, width);
+    }
+
+    /** Cubes shown above and below a player who sees that many chunks around. */
+    public static int viewHeight(int width) {
+        return SAME_HEIGHT.get() ? Math.min(width, HIGHEST_VIEW) : VIEW_HEIGHT.get();
+    }
+
+    /** Cubes that live above and below a player around whom that many chunks live. */
+    public static int simulationHeight(int width) {
+        return SAME_HEIGHT.get() ? Math.min(width, HIGHEST_VIEW) : SIMULATION_HEIGHT.get();
     }
 
     /** How many cubes each player may receive per tick. */

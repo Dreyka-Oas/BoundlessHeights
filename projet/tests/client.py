@@ -3,6 +3,7 @@
 usage: client.py <cell> <folder for the pictures> [other mods...]      cell = loader-version, for example fabric-26.4.1
 Leaves the game running, locked. Exit code 1 when a check or the log of the game fails.
 """
+import fcntl
 import json
 import pathlib
 import re
@@ -41,7 +42,14 @@ CHECKS = {
 
 
 def mcweb(*arguments, check=True):
-    run = subprocess.run(["mcweb", *map(str, arguments)], capture_output=True, text=True)
+    for attempt in range(30):
+        try:
+            run = subprocess.run(["mcweb", *map(str, arguments)], capture_output=True, text=True)
+            break
+        except BlockingIOError:  # no room for one more program right now
+            time.sleep(2)
+    else:
+        raise SystemExit("mcweb: no room to start it for a minute")
     if check and run.returncode:
         raise RuntimeError(f"mcweb {arguments[0]}: {(run.stdout + run.stderr)[-600:]}")
     return run.stdout
@@ -109,9 +117,25 @@ class Game:
             time.sleep(0.1)
         return False
 
+    def folder(self):
+        """Where the running game keeps its settings and worlds."""
+        slot = re.search(r"slot(\d+)", json.loads(mcweb("status"))["log"])
+        markers = (pathlib.Path.home() / ".local/share/mcweb/instances").glob("*/.mcweb-slot")
+        return next(marker.parent for marker in markers if marker.read_text() == (slot[1] if slot else "0"))
+
+    def is_closed(self):
+        """The game holds a lock on the world until everything is saved; the last line of its log depends on the version."""
+        world = max((self.folder() / "saves").glob("*/session.lock"), key=lambda file: file.stat().st_mtime)
+        with open(world, "r+b") as lock:
+            try:
+                fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                return False
+        return True
+
     def leave(self):
         """Save and quit, at the end of the pause menu: closing the game from outside would lose the last scene."""
-        mark = len(self.text())
+        mark, stopping = len(self.text()), False
         for tabs in (2, 1, 2, 1):  # the OAS button may come after it; a wrong screen is left by the next Escape
             mcweb("key", "Escape")
             time.sleep(1)
@@ -120,11 +144,15 @@ class Game:
             mcweb("key", "Enter")
             limit = time.monotonic() + 20
             while time.monotonic() < limit:
-                if "All dimensions are saved" in self.text()[mark:]:
-                    return
+                if "Stopping server" in self.text()[mark:]:
+                    if self.is_closed():
+                        return
+                    if not stopping:
+                        stopping, limit = True, time.monotonic() + 100
                 time.sleep(0.2)
         mcweb("shot", PICTURES / "leave.png")
         print("FAIL leave: the world was not closed", flush=True)
+        print(*self.text()[-3000:].splitlines(), sep="\nLOG  ", flush=True)
         self.failed.append("leave")
 
     def view(self, name, *commands):

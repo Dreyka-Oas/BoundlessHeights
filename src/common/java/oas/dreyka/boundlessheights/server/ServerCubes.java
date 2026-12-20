@@ -51,6 +51,8 @@ public final class ServerCubes extends LevelCubes {
     private final CubeSender sender;
     private final Long2ObjectOpenHashMap<CubeColumn> active = new Long2ObjectOpenHashMap<>();
     private final Map<CubeColumn, List<Cube>> waitingForLight = new LinkedHashMap<>();
+    /** Only in the main world of a dedicated server. */
+    private WidthRules widths;
     private DeepGenerator generator;
     private CubeStore store;
     private CubeLoader loader;
@@ -74,6 +76,7 @@ public final class ServerCubes extends LevelCubes {
         ((BoundedGenerator) level.getChunkSource().getGenerator()).boundlessheights$setGround(ground());
         store = new CubeStore(level, worldName, own);
         loader = new CubeLoader(level, ground(), generator, store);
+        widths = level.dimension() == Level.OVERWORLD && server().isDedicatedServer() ? new WidthRules() : null;
     }
 
     @Override
@@ -116,7 +119,7 @@ public final class ServerCubes extends LevelCubes {
             if (next.data() != null) {
                 install(column, next.data());
             } else {
-                column.stored().remove(next.y());
+                column.forgetStored(next.y());
             }
         }
     }
@@ -149,9 +152,25 @@ public final class ServerCubes extends LevelCubes {
         level.getLightEngine().checkBlock(SectionPos.of(chunk, 0).origin().offset(index & 15, y, index >> 4));
     }
 
-    /** The game lit a new chunk down to the ground of the world, through the planets above it. */
     public void onLoaded(LevelChunk chunk) {
         CubeColumn column = CubeColumn.of(chunk);
+        boolean hasCubes = !column.stored().isEmpty();
+        lightPlanets(chunk, column);
+        if (!hasCubes && store != null) {
+            findAgain(chunk, column);
+        }
+    }
+
+    /** The plain game saved this chunk since, so the chunk file says nothing of its cubes: they set sky and heights right as they load. */
+    private void findAgain(LevelChunk chunk, CubeColumn column) {
+        for (int sectionY : store.readList(chunk.getPos())) {
+            column.addStored(sectionY);
+            loader.request(column, sectionY);
+        }
+    }
+
+    /** The game lit a new chunk down to the ground of the world, through the planets above it. */
+    private void lightPlanets(LevelChunk chunk, CubeColumn column) {
         ChunkPos pos = chunk.getPos();
         if (column.sky() != null || !ground().hasPlanets(ChunkPlace.x(pos), ChunkPlace.z(pos))) {
             return;
@@ -178,7 +197,7 @@ public final class ServerCubes extends LevelCubes {
     public void onChanged(CubeColumn column, Cube cube, BlockPos pos) {
         cube.setUnsaved(true);
         cube.keepUntil(level.getGameTime() + Settings.keepTicks());
-        column.stored().add(cube.y());
+        column.addStored(cube.y());
     }
 
     // Saving and unloading
@@ -190,6 +209,10 @@ public final class ServerCubes extends LevelCubes {
         ChunkPos pos = column.chunk().getPos();
         store.write(ChunkPlace.x(pos), cube.y(), ChunkPlace.z(pos), CubeData.write(level, column.chunk(), cube));
         cube.setUnsaved(false);
+        if (!column.isListed()) {
+            store.writeList(pos, column.stored().toIntArray());
+            column.setListed();
+        }
     }
 
     /** Chests, furnaces and planned ticks change without any block changing. */
@@ -269,6 +292,9 @@ public final class ServerCubes extends LevelCubes {
     // Ticking
 
     public void tick() {
+        if (widths != null) {
+            widths.apply(level.getServer().getPlayerList());
+        }
         viewers.update();
         installReady();
         sweep();
@@ -289,7 +315,7 @@ public final class ServerCubes extends LevelCubes {
         RandomSource random = level.getRandom();
         for (Cube cube : column.cubes()) {
             LevelChunkSection section = cube.section();
-            if (!section.isRandomlyTicking()) {
+            if (!section.isRandomlyTicking() || isPaused(ChunkPlace.x(chunk.getPos()), cube.y(), ChunkPlace.z(chunk.getPos()))) {
                 continue;
             }
             BlockPos origin = SectionPos.of(chunk.getPos(), cube.y()).origin();
@@ -316,12 +342,31 @@ public final class ServerCubes extends LevelCubes {
             return true;
         }
         SectionPos pos = SectionPos.of(entity);
-        return entity.hasExactlyOnePlayerPassenger() || viewers.isNear(pos.x(), pos.y(), pos.z());
+        return entity.hasExactlyOnePlayerPassenger() || viewers.livesAt(pos.x(), pos.y(), pos.z(), simulationHeight());
+    }
+
+    private int simulationHeight() {
+        return Settings.simulationHeight(server().getPlayerList().getSimulationDistance());
+    }
+
+    /**
+     * Nothing grows, flows or runs in a cube that players see without being close enough in height. A chunk kept loaded
+     * on purpose, with a command or by another mod, lives whole.
+     */
+    private boolean isPaused(int x, int y, int z) {
+        int height = simulationHeight();
+        return height < Settings.viewHeight(server().getPlayerList().getViewDistance())
+            && viewers.isNear(x, y, z) && !viewers.livesAt(x, y, z, height) && !Game.isForced(level, ChunkPlace.key(x, z));
+    }
+
+    public boolean isPaused(BlockPos pos) {
+        return isOutsideBlock(pos.getY())
+            && isPaused(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()), SectionPos.blockToSectionCoord(pos.getZ()));
     }
 
     /** How far above or below a player things are still shown. */
     public int verticalSight() {
-        return Math.max(level.getHeight(), (Settings.verticalDistance() + PlayerView.MARGIN) * 16);
+        return Math.max(level.getHeight(), (Settings.viewHeight(server().getPlayerList().getViewDistance()) + PlayerView.MARGIN) * 16);
     }
 
     // Sending

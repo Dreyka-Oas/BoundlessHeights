@@ -10,7 +10,8 @@ import oas.dreyka.boundlessheights.cube.WideHeightmap;
 
 /**
  * The part of a column that must be known as soon as its chunk is loaded, before any cube is: which cubes exist, and
- * the heights and sky reach that depend on them. Kept inside the game's own chunk file, so both always match.
+ * the heights and sky reach that depend on them. Kept inside the game's own chunk file, so both always match;
+ * {@link CubeStore} has a copy of the list for the day that file loses it.
  */
 public final class ColumnIndex {
     /** Name of the mod's part in the chunk file. */
@@ -52,7 +53,7 @@ public final class ColumnIndex {
     public static void read(CubeColumn column, CompoundTag tag) {
         if (tag.get("cubes") instanceof IntArrayTag cubes) {
             for (int sectionY : cubes.getAsIntArray()) {
-                column.stored().add(sectionY);
+                column.addStored(sectionY);
             }
         }
         int[] sky = columns(tag, "sky");

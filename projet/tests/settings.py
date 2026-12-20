@@ -14,7 +14,7 @@ DEFAULTS = {"homeWidth": 100000, "generateBelow": True, "openBedrock": True, "de
             "caveSize": 100, "deepLava": True, "oreAmount": 100, "earth": True, "spaceGravity": 100,
             "sun": True, "sunX": -60000, "sunY": 2000, "sunZ": 0, "sunRadius": 1500, "sunGravity": 100, "sunBurns": True,
             "moon": True, "moonX": 60000, "moonY": 2000, "moonZ": 0, "moonRadius": 500, "moonGravity": 16, "keepSeconds": 10,
-            "verticalDistance": 8, "cubesPerTick": 48}
+            "sameHeight": False, "viewWidth": 0, "viewHeight": 8, "simulationWidth": 0, "simulationHeight": 8, "cubesPerTick": 48}
 ORES = ("coal", "iron", "copper", "gold", "redstone", "lapis", "diamond", "emerald")
 
 
@@ -101,7 +101,7 @@ def moved(s, check, folder):
 
 def wrong(s, check, folder):
     kept = values(folder)
-    check("wrong: types and limits repaired", kept == DEFAULTS | {"homeWidth": 0, "verticalDistance": 32, "cubesPerTick": 1, "deepOres": False})
+    check("wrong: types and limits repaired", kept == DEFAULTS | {"homeWidth": 0, "viewHeight": 24, "cubesPerTick": 1, "deepOres": False})
     check("wrong: endless world", half(folder) == 0)
 
 
@@ -123,7 +123,7 @@ VISITS = [
     (json.dumps({"generateBelow": False, "homeWidth": 5}), void),
     (json.dumps({"earth": False, "sun": False, "moon": False}), empty),
     (json.dumps({"moonX": 0, "moonY": 3000, "moonRadius": 60, "caveSize": 300, "deepLava": False}), moved),
-    (json.dumps({"homeWidth": -5, "generateBelow": "perhaps", "verticalDistance": 9999, "cubesPerTick": 0, "deepOres": False}), wrong),
+    (json.dumps({"homeWidth": -5, "generateBelow": "perhaps", "viewHeight": 9999, "cubesPerTick": 0, "deepOres": False}), wrong),
     ("{ this is not json", broken),
 ]
 

@@ -401,6 +401,7 @@ def without_the_mod(command, folder, old, check):
         server = Server(command, folder, folder / f"{name.replace(' ', '-')}.log", old)
         try:
             check(f"{name}: starts", server.wait(r"Done \(", 300))
+            server.ask("forceload add 0 0 31 31", r"force loaded|Marked")
             for x, y, z in BUILDS:
                 if there or -64 <= y < 320:
                     check(f"{name}: block at {y}", server.soon(lambda: server.block(x, y, z, "minecraft:gold_block"), 20))

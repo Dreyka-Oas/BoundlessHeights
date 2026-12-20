@@ -53,6 +53,15 @@ final class Viewers {
         return false;
     }
 
+    boolean livesAt(int x, int y, int z, int height) {
+        for (PlayerView view : views.values()) {
+            if (view.livesAt(x, y, z, height)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     boolean isKnown(long section) {
         for (PlayerView view : views.values()) {
             if (view.knows(SectionPos.x(section), SectionPos.y(section), SectionPos.z(section))) {

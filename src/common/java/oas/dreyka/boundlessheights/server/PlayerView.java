@@ -72,10 +72,15 @@ final class PlayerView {
             && Math.abs(z - at.z()) <= order.horizontal + MARGIN;
     }
 
+    /** Is this section close enough in height for things to live there, given that its chunk does? */
+    boolean livesAt(int x, int y, int z, int height) {
+        return keeps(x, y, z) && Math.abs(y - SectionPos.of(player).y()) <= height;
+    }
+
     void update() {
         SectionPos at = SectionPos.of(player);
         int distance = Math.max(2, Math.min(Game.viewDistance(player), cubes.server().getPlayerList().getViewDistance()));
-        ViewOrder wanted = ViewOrder.of(distance, Settings.verticalDistance());
+        ViewOrder wanted = ViewOrder.of(distance, Settings.viewHeight(distance));
         if (center != at.asLong() || order != wanted) {
             center = at.asLong();
             order = wanted;
