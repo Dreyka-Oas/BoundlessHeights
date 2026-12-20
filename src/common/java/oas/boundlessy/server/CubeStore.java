@@ -13,9 +13,10 @@ import java.util.concurrent.Executors;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.storage.RegionFile;
-import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import oas.boundlessy.BoundlessY;
+import oas.boundlessy.compat.Game;
 
 /**
  * Cubes on disk, in the game's own region file format. One file holds 16 x 4 x 16 cubes, the 1024 places of a region.
@@ -26,15 +27,17 @@ final class CubeStore implements AutoCloseable {
     private static final int MAX_OPEN_FILES = 64;
 
     private final Path folder;
-    private final RegionStorageInfo info;
+    private final Level level;
+    private final String worldName;
     private final ExecutorService worker;
     private final LinkedHashMap<Path, RegionFile> open = new LinkedHashMap<>(16, 0.75F, true);
 
-    CubeStore(Path folder, RegionStorageInfo info) {
+    CubeStore(Level level, String worldName, Path folder) {
         this.folder = folder;
-        this.info = info;
+        this.level = level;
+        this.worldName = worldName;
         this.worker = Executors.newSingleThreadExecutor(task -> {
-            Thread thread = new Thread(task, "BoundlessY cubes " + info.dimension().identifier());
+            Thread thread = new Thread(task, "BoundlessY cubes " + folder.getParent().getFileName());
             thread.setDaemon(true);
             return thread;
         });
@@ -71,11 +74,11 @@ final class CubeStore implements AutoCloseable {
     /** Waits until everything asked so far is on disk. */
     void flush() {
         CompletableFuture.runAsync(() -> {
-            for (RegionFile file : open.values()) {
+            for (Map.Entry<Path, RegionFile> entry : open.entrySet()) {
                 try {
-                    file.flush();
+                    entry.getValue().flush();
                 } catch (IOException e) {
-                    BoundlessY.LOGGER.error("Could not flush {}", file.getPath(), e);
+                    BoundlessY.LOGGER.error("Could not flush {}", entry.getKey(), e);
                 }
             }
         }, worker).join();
@@ -84,7 +87,7 @@ final class CubeStore implements AutoCloseable {
     @Override
     public void close() {
         CompletableFuture.runAsync(() -> {
-            open.values().forEach(CubeStore::closeFile);
+            open.forEach(CubeStore::closeFile);
             open.clear();
         }, worker).join();
         worker.shutdown();
@@ -104,9 +107,9 @@ final class CubeStore implements AutoCloseable {
         if (open.size() >= MAX_OPEN_FILES) {
             Map.Entry<Path, RegionFile> oldest = open.entrySet().iterator().next();
             open.remove(oldest.getKey());
-            closeFile(oldest.getValue());
+            closeFile(oldest.getKey(), oldest.getValue());
         }
-        file = new RegionFile(info, path, layer, false);
+        file = Game.openRegion(level, worldName, path, layer);
         open.put(path, file);
         return file;
     }
@@ -116,11 +119,11 @@ final class CubeStore implements AutoCloseable {
         return new ChunkPos((x >> 4) * 32 + (x & 15 | (y & 1) << 4), (z >> 4) * 32 + (z & 15 | (y >> 1 & 1) << 4));
     }
 
-    private static void closeFile(RegionFile file) {
+    private static void closeFile(Path path, RegionFile file) {
         try {
             file.close();
         } catch (IOException e) {
-            BoundlessY.LOGGER.error("Could not close {}", file.getPath(), e);
+            BoundlessY.LOGGER.error("Could not close {}", path, e);
         }
     }
 }

@@ -17,9 +17,9 @@ public abstract class TrackedEntityMixin {
     @Final
     private Entity entity;
 
-    @ModifyExpressionValue(method = "updatePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;isChunkTracked(Lnet/minecraft/server/level/ServerPlayer;II)Z"))
-    private boolean boundlessy$closeInHeight(boolean tracked, ServerPlayer player) {
-        return tracked && CubicLevel.of(entity.level()) instanceof ServerCubes cubes
+    @ModifyExpressionValue(method = "updatePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;broadcastToPlayer(Lnet/minecraft/server/level/ServerPlayer;)Z"))
+    private boolean boundlessy$closeInHeight(boolean shown, ServerPlayer player) {
+        return shown && CubicLevel.of(entity.level()) instanceof ServerCubes cubes
             && Math.abs(player.getY() - entity.getY()) <= cubes.verticalSight();
     }
 }

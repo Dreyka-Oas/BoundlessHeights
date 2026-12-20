@@ -1,7 +1,6 @@
 package oas.boundlessy;
 
 import java.util.function.Function;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import oas.boundlessy.cube.LevelCubes;
@@ -18,10 +17,6 @@ public final class BoundlessY {
     private static Function<Level, LevelCubes> clientCubes = LevelCubes::new;
 
     private BoundlessY() {
-    }
-
-    public static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
     public static void setClientCubes(Function<Level, LevelCubes> factory) {

@@ -10,6 +10,7 @@ import net.minecraft.world.level.chunk.LightChunk;
 import net.minecraft.world.level.chunk.LightChunkGetter;
 import net.minecraft.world.level.lighting.LayerLightSectionStorage;
 import net.minecraft.world.level.lighting.LightEngine;
+import oas.boundlessy.compat.Game;
 import oas.boundlessy.light.CubeLightEngine;
 import oas.boundlessy.light.LightStorage;
 import oas.boundlessy.light.SkyStorage;
@@ -62,7 +63,7 @@ public abstract class LightEngineMixin implements CubeLightEngine {
                     if (emission > 0) {
                         enqueueIncrease(node, LightEngine.QueueEntry.increaseLightFromEmission(emission, !state.canOcclude() || !state.useShapeForLightOcclusion()));
                     }
-                    if (state.getLightDampening() < 15 && boundlessy$touches(litSides, x, y, z)) {
+                    if (Game.lightDampening(state) < 15 && boundlessy$touches(litSides, x, y, z)) {
                         enqueueDecrease(node, LightEngine.QueueEntry.decreaseAllDirections(1));
                     }
                 }
@@ -74,7 +75,7 @@ public abstract class LightEngineMixin implements CubeLightEngine {
     @Unique
     private void boundlessy$correct(LightStorage levels, long node, BlockState state, boolean sky) {
         int old = levels.boundlessy$level(node);
-        if (old > 0 && (state.getLightDampening() > 0 || state.useShapeForLightOcclusion() || sky && old == 15)) {
+        if (old > 0 && (Game.lightDampening(state) > 0 || state.useShapeForLightOcclusion() || sky && old == 15)) {
             levels.boundlessy$setLevel(node, 0);
             enqueueDecrease(node, LightEngine.QueueEntry.decreaseAllDirections(old));
         }

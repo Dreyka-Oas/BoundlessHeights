@@ -1,0 +1,138 @@
+"""Plays a built jar in the real game through mcweb: builds a scene far above and below, closes, opens again, checks.
+
+usage: client.py <cell> <folder for the pictures> [other mods...]      cell = loader-version, for example fabric-26.4.1
+Leaves the game running, locked. Exit code 1 when a check or the log of the game fails.
+"""
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+NOISE = re.compile(r"realms|credential|authlib|MinecraftClientHttp|profile|narrator|yggdrasil|session|Signature|telemetry|GL ERROR|@ Render|65547|user properties", re.I)
+ALARM = re.compile(r"/ERROR\]|/FATAL\]|Exception|InvalidInjection|Mixin apply .*failed", re.I)
+
+BUILD = [
+    "gamerule sendCommandFeedback true", "gamemode spectator @s",
+    "tp @s 8 1006 -6 0 40",
+    "fill 0 1000 0 16 1000 16 minecraft:stone", "setblock 8 1001 8 minecraft:torch",
+    "setblock 4 1001 4 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:diamond\",count:7,Count:7b}]}",
+    "setblock 12 1001 4 minecraft:emerald_block", "setblock 12 1001 12 minecraft:water",
+    "fill 4 1004 10 10 1004 14 minecraft:oak_planks",
+]
+DEEP = ["tp @s 8 -296 -3 0 25", "fill 0 -300 -6 16 -290 10 minecraft:air", "setblock 8 -299 4 minecraft:glowstone",
+        "setblock 5 -299 4 minecraft:gold_block"]
+SEAM = ["tp @s 8 326 -10 0 35", "fill 0 316 0 6 316 12 minecraft:bricks", "fill 8 322 0 14 322 12 minecraft:gold_block",
+        "fill 16 310 6 16 332 6 minecraft:glass"]
+FAR = ["tp @s 8 60006 -6 0 40", "fill 0 60000 0 16 60000 16 minecraft:quartz_block", "setblock 8 60001 8 minecraft:lantern"]
+AGAIN = {
+    "high": "tp @s 8 1006 -6 0 40", "deep": "tp @s 8 -296 -3 0 25",
+    "seam": "tp @s 8 326 -10 0 35", "far": "tp @s 8 60006 -6 0 40",
+}
+CHECKS = {
+    "high": ["if block 4 1001 4 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:diamond\"}]}", "if block 12 1001 4 minecraft:emerald_block"],
+    "deep": ["if block 5 -299 4 minecraft:gold_block", "unless block 20 -280 20 minecraft:bedrock"],
+    "seam": ["if block 10 322 5 minecraft:gold_block", "if block 3 316 3 minecraft:bricks"],
+    "far": ["if block 3 60000 3 minecraft:quartz_block"],
+}
+
+
+def mcweb(*arguments, check=True):
+    return subprocess.run(["mcweb", *map(str, arguments)], capture_output=True, text=True, check=check).stdout
+
+
+class Game:
+    def __init__(self, cell, others):
+        self.loader, self.version = cell.split("-", 1)
+        jar = next((ROOT / "build/jars").glob(f"boundlessy-{cell}-*.jar"))
+        self.mods = [str(jar), *others]
+        self.failed = []
+
+    def start(self, *options):
+        out = mcweb("play", self.version, self.loader, *self.mods, "--lock", "--chunks", 8, *options)
+        print(out.strip().splitlines()[-1], flush=True)
+        self.log = pathlib.Path(json.loads(mcweb("status"))["log"])
+        # The first frames are slow: keys typed then may open another screen, closed before the next try.
+        for _ in range(20):
+            if self.answered("{}", 3):
+                return
+            mcweb("key", "Escape")
+        sys.exit("the game never answered")
+
+    def text(self):
+        return self.log.read_text(errors="replace")
+
+    def say(self, *commands):
+        for command in commands:
+            mcweb("key", "KeyT")
+            time.sleep(0.35)
+            mcweb("type", "/" + command)
+            time.sleep(0.1)
+            mcweb("key", "Enter")
+            time.sleep(0.15)
+
+    def answered(self, command, seconds):
+        """Runs "say" through a command; true once the server has answered, so everything typed before it is done."""
+        mark = f"mark-{time.monotonic_ns()}"
+        self.say(command.replace("{}", f"say {mark}"))
+        limit = time.monotonic() + seconds
+        while time.monotonic() < limit:
+            if re.search(rf"\] {mark}", self.text()):
+                return True
+            time.sleep(0.1)
+        return False
+
+    def save(self):
+        """Opens the pause menu, which saves the whole world; closing the game from outside would lose the last scene."""
+        mark = len(self.text())
+        mcweb("key", "Escape")
+        limit = time.monotonic() + 30
+        while time.monotonic() < limit and "Saving chunks" not in self.text()[mark:]:
+            time.sleep(0.2)
+        time.sleep(2)
+
+    def view(self, name, *commands):
+        self.say(*commands)
+        if not self.answered("{}", 30):
+            print(f"FAIL {name}: no answer", flush=True)
+            self.failed.append(name)
+        time.sleep(1.5)
+        mcweb("shot", PICTURES / f"{name}.png")
+
+    def check(self, name, condition):
+        kept = any(self.answered(f"execute {condition} run {{}}", 3) for _ in range(3))
+        print(f"{'OK  ' if kept else 'FAIL'} {name}: {condition}", flush=True)
+        if not kept:
+            self.failed.append(condition)
+
+    def alarms(self):
+        lines = [line for line in self.text().splitlines() if ALARM.search(line) and not NOISE.search(line)]
+        for line in lines[:8]:
+            print("LOG ", line[:260], flush=True)
+        if lines:
+            self.failed.append("log")
+
+
+if __name__ == "__main__":
+    cell, PICTURES = sys.argv[1], pathlib.Path(sys.argv[2])
+    PICTURES.mkdir(parents=True, exist_ok=True)
+    game = Game(cell, sys.argv[3:])
+    game.start("--new")
+    game.view("high", *BUILD)
+    game.view("deep", *DEEP)
+    game.view("seam", *SEAM)
+    game.view("far", *FAR)
+    game.alarms()
+    game.save()
+    mcweb("stop")
+    game.start()
+    game.say("gamemode spectator @s")
+    for name, place in AGAIN.items():
+        game.view(f"{name}-again", place)
+        for condition in CHECKS[name]:
+            game.check(name, condition)
+    game.alarms()
+    print(f"{'FAIL' if game.failed else 'OK'}   {cell}: {', '.join(game.failed) or 'all'}")
+    sys.exit(bool(game.failed))

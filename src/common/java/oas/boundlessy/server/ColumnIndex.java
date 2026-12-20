@@ -3,6 +3,7 @@ package oas.boundlessy.server;
 import java.util.Map;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.world.level.levelgen.Heightmap;
 import oas.boundlessy.cube.CubeColumn;
 import oas.boundlessy.cube.WideHeightmap;
@@ -49,20 +50,29 @@ public final class ColumnIndex {
     }
 
     public static void read(CubeColumn column, CompoundTag tag) {
-        for (int sectionY : tag.getIntArray("cubes").orElse(new int[0])) {
-            column.stored().add(sectionY);
+        if (tag.get("cubes") instanceof IntArrayTag cubes) {
+            for (int sectionY : cubes.getAsIntArray()) {
+                column.stored().add(sectionY);
+            }
         }
-        int[] sky = tag.getIntArray("sky").orElse(null);
-        if (sky == null || sky.length != 256) {
+        int[] sky = columns(tag, "sky");
+        if (sky == null) {
             return;
         }
         column.widen();
         column.setSky(sky);
-        CompoundTag heights = tag.getCompoundOrEmpty("heights");
-        for (Map.Entry<Heightmap.Types, Heightmap> entry : column.chunk().getHeightmaps()) {
-            heights.getIntArray(entry.getKey().getSerializationKey())
-                .filter(values -> values.length == 256)
-                .ifPresent(((WideHeightmap) entry.getValue())::boundlessy$setWide);
+        if (tag.get("heights") instanceof CompoundTag heights) {
+            for (Map.Entry<Heightmap.Types, Heightmap> entry : column.chunk().getHeightmaps()) {
+                int[] values = columns(heights, entry.getKey().getSerializationKey());
+                if (values != null) {
+                    ((WideHeightmap) entry.getValue()).boundlessy$setWide(values);
+                }
+            }
         }
+    }
+
+    /** One value per column of blocks, or null when the file holds anything else. */
+    private static int[] columns(CompoundTag tag, String name) {
+        return tag.get(name) instanceof IntArrayTag values && values.getAsIntArray().length == 256 ? values.getAsIntArray() : null;
     }
 }

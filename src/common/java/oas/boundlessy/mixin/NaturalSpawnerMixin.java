@@ -7,6 +7,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.chunk.LevelChunk;
+import oas.boundlessy.compat.Names;
 import oas.boundlessy.cube.Cube;
 import oas.boundlessy.cube.CubeColumn;
 import oas.boundlessy.cube.Heights;
@@ -33,7 +34,7 @@ public abstract class NaturalSpawnerMixin {
 
     @ModifyExpressionValue(
         method = "spawnCategoryForChunk",
-        at = @At(value = "INVOKE", target = "getMinY()I"))
+        at = @At(value = "INVOKE", target = Names.MIN_Y))
     private static int boundlessy$lowest(int normal) {
         return Heights.lowest(normal);
     }

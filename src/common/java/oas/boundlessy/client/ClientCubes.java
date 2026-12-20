@@ -6,7 +6,6 @@ import java.util.Map;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -15,20 +14,21 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.lighting.LevelLightEngine;
-import net.minecraft.world.level.storage.TagValueInput;
-import oas.boundlessy.BoundlessY;
+import oas.boundlessy.compat.ClientGame;
+import oas.boundlessy.compat.Game;
+import oas.boundlessy.cube.ChunkPlace;
 import oas.boundlessy.cube.Cube;
 import oas.boundlessy.cube.CubeColumn;
 import oas.boundlessy.cube.CubeContents;
 import oas.boundlessy.cube.LevelCubes;
 import oas.boundlessy.cube.WideHeightmap;
 import oas.boundlessy.cube.WidePos;
-import oas.boundlessy.net.ColumnPayload;
-import oas.boundlessy.net.CubePayload;
-import oas.boundlessy.net.FloorPayload;
-import oas.boundlessy.net.ForgetPayload;
+import oas.boundlessy.net.ColumnMessage;
+import oas.boundlessy.net.CubeMessage;
+import oas.boundlessy.net.FloorMessage;
+import oas.boundlessy.net.ForgetMessage;
 import oas.boundlessy.net.LayerBytes;
-import oas.boundlessy.net.LightPayload;
+import oas.boundlessy.net.LightMessage;
 
 /** The cubes the server has sent to this player. Client thread only. */
 public final class ClientCubes extends LevelCubes {
@@ -70,71 +70,69 @@ public final class ClientCubes extends LevelCubes {
         return chunk == null ? null : CubeColumn.of(chunk);
     }
 
-    public void onFloor(FloorPayload payload) {
-        if (level.dimension().identifier().equals(payload.dimension())) {
-            setFloor(payload.floor());
+    public void onFloor(FloorMessage message) {
+        if (level.dimension().equals(message.dimension())) {
+            setFloor(message.floor());
         }
     }
 
-    public void onColumn(ColumnPayload payload) {
-        CubeColumn column = column(payload.x(), payload.z());
+    public void onColumn(ColumnMessage message) {
+        CubeColumn column = column(message.x(), message.z());
         if (column == null) {
             return;
         }
         column.widen();
-        column.setSky(payload.sky().clone());
+        column.setSky(message.sky().clone());
         for (Map.Entry<Heightmap.Types, Heightmap> entry : column.chunk().getHeightmaps()) {
-            int[] heights = payload.heights().get(entry.getKey());
+            int[] heights = message.heights().get(entry.getKey());
             if (heights != null) {
                 ((WideHeightmap) entry.getValue()).boundlessy$setWide(heights.clone());
             }
         }
     }
 
-    public void onCube(CubePayload payload) {
-        CubeColumn column = column(payload.x(), payload.z());
+    public void onCube(CubeMessage message) {
+        CubeColumn column = column(message.x(), message.z());
         if (column == null) {
             return;
         }
-        if (column.peek(payload.y()) != null) {
-            CubeContents.removeFrom(column.chunk(), payload.y());
+        if (column.peek(message.y()) != null) {
+            CubeContents.removeFrom(column.chunk(), message.y());
         }
-        LevelChunkSection section = new LevelChunkSection(level.palettedContainerFactory());
-        payload.readBlocksInto(section);
-        Cube cube = new Cube(payload.y(), section);
+        LevelChunkSection section = Game.emptySection(level);
+        message.readBlocksInto(section);
+        Cube cube = new Cube(message.y(), section);
         cube.setLit();
         column.put(cube);
-        loadBlockEntities(column.chunk(), payload);
-        client().getChunkSource().onSectionEmptinessChanged(payload.x(), payload.y(), payload.z(), section.hasOnlyAir());
-        showLight(payload.x(), payload.y(), payload.z(), payload.sky(), payload.light(), section.hasOnlyAir());
+        loadBlockEntities(column.chunk(), message);
+        ClientGame.sectionChanged(client(), message.x(), message.y(), message.z(), section.hasOnlyAir());
+        showLight(message.x(), message.y(), message.z(), message.sky(), message.light(), section.hasOnlyAir());
     }
 
-    private void loadBlockEntities(LevelChunk chunk, CubePayload payload) {
-        if (payload.entities().isEmpty()) {
+    private void loadBlockEntities(LevelChunk chunk, CubeMessage message) {
+        if (message.entities().isEmpty()) {
             return;
         }
-        BlockPos origin = SectionPos.of(payload.x(), payload.y(), payload.z()).origin();
-        try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(chunk.problemPath(), BoundlessY.LOGGER)) {
-            for (CubePayload.Entity sent : payload.entities()) {
-                BlockPos pos = origin.offset(sent.place() & 15, sent.place() >> 8, sent.place() >> 4 & 15);
-                BlockEntity entity = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
-                if (entity != null && sent.data() != null && entity.getType() == sent.type()) {
-                    entity.loadWithComponents(TagValueInput.create(reporter.forChild(entity.problemPath()), level.registryAccess(), sent.data()));
-                }
+        BlockPos origin = SectionPos.of(message.x(), message.y(), message.z()).origin();
+        for (CubeMessage.Entity sent : message.entities()) {
+            BlockPos pos = origin.offset(sent.place() & 15, sent.place() >> 8, sent.place() >> 4 & 15);
+            BlockEntity entity = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
+            if (entity != null && sent.data() != null && entity.getType() == sent.type()) {
+                Game.receiveData(entity, sent.data(), level);
             }
         }
     }
 
-    public void onLight(LightPayload payload) {
-        CubeColumn column = column(payload.x(), payload.z());
+    public void onLight(LightMessage message) {
+        CubeColumn column = column(message.x(), message.z());
         if (column != null) {
-            Cube cube = column.peek(payload.y());
-            showLight(payload.x(), payload.y(), payload.z(), payload.sky(), payload.light(), cube == null || cube.section().hasOnlyAir());
+            Cube cube = column.peek(message.y());
+            showLight(message.x(), message.y(), message.z(), message.sky(), message.light(), cube == null || cube.section().hasOnlyAir());
         }
     }
 
     private void showLight(int x, int y, int z, byte[] sky, byte[] light, boolean empty) {
-        lit.computeIfAbsent(ChunkPos.pack(x, z), key -> new IntOpenHashSet()).add(y);
+        lit.computeIfAbsent(ChunkPlace.key(x, z), key -> new IntOpenHashSet()).add(y);
         client().queueLightUpdate(() -> {
             LevelLightEngine engine = level.getLightEngine();
             SectionPos pos = SectionPos.of(x, y, z);
@@ -149,20 +147,20 @@ public final class ClientCubes extends LevelCubes {
         });
     }
 
-    public void onForget(ForgetPayload payload) {
-        CubeColumn column = column(payload.x(), payload.z());
+    public void onForget(ForgetMessage message) {
+        CubeColumn column = column(message.x(), message.z());
         if (column == null) {
             return;
         }
-        IntOpenHashSet withLight = lit.get(ChunkPos.pack(payload.x(), payload.z()));
-        for (int y : payload.heights()) {
+        IntOpenHashSet withLight = lit.get(ChunkPlace.key(message.x(), message.z()));
+        for (int y : message.heights()) {
             if (column.peek(y) != null) {
                 CubeContents.removeFrom(column.chunk(), y);
                 column.remove(y);
-                client().getChunkSource().onSectionEmptinessChanged(payload.x(), y, payload.z(), true);
+                ClientGame.sectionChanged(client(), message.x(), y, message.z(), true);
             }
             if (withLight != null && withLight.remove(y)) {
-                dropLight(payload.x(), y, payload.z());
+                dropLight(message.x(), y, message.z());
             }
         }
     }
@@ -182,11 +180,11 @@ public final class ClientCubes extends LevelCubes {
     public void onCleared(CubeColumn column) {
         ChunkPos chunk = column.chunk().getPos();
         for (Cube cube : column.cubes()) {
-            client().getChunkSource().onSectionEmptinessChanged(chunk.x(), cube.y(), chunk.z(), true);
+            ClientGame.sectionChanged(client(), ChunkPlace.x(chunk), cube.y(), ChunkPlace.z(chunk), true);
         }
-        IntOpenHashSet withLight = lit.remove(chunk.pack());
+        IntOpenHashSet withLight = lit.remove(ChunkPlace.key(chunk));
         if (withLight != null) {
-            withLight.forEach((int y) -> dropLight(chunk.x(), y, chunk.z()));
+            withLight.forEach((int y) -> dropLight(ChunkPlace.x(chunk), y, ChunkPlace.z(chunk)));
         }
     }
 }

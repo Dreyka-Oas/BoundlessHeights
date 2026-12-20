@@ -1,6 +1,5 @@
 package oas.boundlessy.mixin;
 
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.Level;
@@ -11,7 +10,6 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.ticks.SavedTick;
 import oas.boundlessy.cube.Cube;
 import oas.boundlessy.cube.CubeColumn;
 import oas.boundlessy.cube.CubicChunk;
@@ -25,7 +23,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Sends reads and writes outside the normal sections to the cubes.
@@ -90,7 +87,7 @@ public abstract class LevelChunkMixin extends ChunkAccess implements CubicChunk 
     }
 
     @Redirect(method = "setBlockState", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunk;getSection(I)Lnet/minecraft/world/level/chunk/LevelChunkSection;"))
-    private LevelChunkSection boundlessy$sectionToChange(LevelChunk chunk, int index, BlockPos pos, BlockState state, int flags) {
+    private LevelChunkSection boundlessy$sectionToChange(LevelChunk chunk, int index, BlockPos pos, BlockState state) {
         if (!boundlessy$isCube(pos.getY())) {
             return chunk.getSection(index);
         }
@@ -104,7 +101,7 @@ public abstract class LevelChunkMixin extends ChunkAccess implements CubicChunk 
     }
 
     @Redirect(method = "setBlockState", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunkSection;setBlockState(IIILnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/block/state/BlockState;"))
-    private BlockState boundlessy$change(LevelChunkSection section, int x, int y, int z, BlockState placed, BlockPos pos, BlockState state, int flags) {
+    private BlockState boundlessy$change(LevelChunkSection section, int x, int y, int z, BlockState placed, BlockPos pos) {
         BlockState old = section.setBlockState(x, y, z, placed);
         if (old != placed && boundlessy$isCube(pos.getY())) {
             CubeColumn column = boundlessy$column();
@@ -114,19 +111,6 @@ public abstract class LevelChunkMixin extends ChunkAccess implements CubicChunk 
             }
         }
         return old;
-    }
-
-    @Inject(method = "getTicksForSerialization", at = @At("RETURN"), cancellable = true)
-    private void boundlessy$leaveCubeTicksOut(long now, CallbackInfoReturnable<ChunkAccess.PackedTicks> info) {
-        if (boundlessy$column != null && !boundlessy$column.isEmpty()) {
-            ChunkAccess.PackedTicks all = info.getReturnValue();
-            info.setReturnValue(new ChunkAccess.PackedTicks(boundlessy$normalTicks(all.blocks()), boundlessy$normalTicks(all.fluids())));
-        }
-    }
-
-    @Unique
-    private <T> List<SavedTick<T>> boundlessy$normalTicks(List<SavedTick<T>> ticks) {
-        return ticks.stream().filter(tick -> !boundlessy$isCube(tick.pos().getY())).toList();
     }
 
     @Inject(method = "replaceWithPacketData", at = @At("HEAD"))

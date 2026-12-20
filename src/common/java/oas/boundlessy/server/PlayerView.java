@@ -6,15 +6,16 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.SectionPos;
-import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
+import oas.boundlessy.compat.Game;
 import oas.boundlessy.config.Settings;
+import oas.boundlessy.cube.ChunkPlace;
 import oas.boundlessy.cube.Cube;
 import oas.boundlessy.cube.CubeColumn;
 import oas.boundlessy.cube.WidePos;
-import oas.boundlessy.net.ForgetPayload;
+import oas.boundlessy.net.ForgetMessage;
 import oas.boundlessy.net.Network;
 
 /**
@@ -43,12 +44,12 @@ final class PlayerView {
     }
 
     boolean knows(int x, int y, int z) {
-        IntOpenHashSet heights = known.get(ChunkPos.pack(x, z));
+        IntOpenHashSet heights = known.get(ChunkPlace.key(x, z));
         return heights != null && heights.contains(y);
     }
 
     boolean knowsColumn(int x, int z) {
-        return known.containsKey(ChunkPos.pack(x, z));
+        return known.containsKey(ChunkPlace.key(x, z));
     }
 
     /** The chunk is about to be sent again from scratch, or was dropped. */
@@ -67,14 +68,13 @@ final class PlayerView {
 
     void update() {
         SectionPos at = SectionPos.of(player);
-        int distance = Math.clamp(player.requestedViewDistance(), 2, cubes.server().getPlayerList().getViewDistance());
+        int distance = Math.max(2, Math.min(Game.viewDistance(player), cubes.server().getPlayerList().getViewDistance()));
         ViewOrder wanted = ViewOrder.of(distance, Settings.verticalDistance());
         if (center != at.asLong() || order != wanted) {
             center = at.asLong();
             order = wanted;
             cursor = 0;
         }
-        ChunkMap chunks = cubes.serverLevel().getChunkSource().chunkMap;
         int sends = Settings.cubesPerTick();
         for (int steps = Math.min(STEPS_PER_TICK, order.size()); steps > 0 && sends > 0; steps--) {
             if (cursor >= order.size()) {
@@ -87,7 +87,7 @@ final class PlayerView {
             }
             int x = at.x() + order.x(index);
             int z = at.z() + order.z(index);
-            if (!knows(x, y, z) && chunks.isChunkTracked(player, x, z) && show(x, y, z)) {
+            if (!knows(x, y, z) && Game.hasChunk(player, x, z) && show(x, y, z)) {
                 sends--;
             }
         }
@@ -105,7 +105,7 @@ final class PlayerView {
             return false;
         }
         boolean first = !knowsColumn(x, z);
-        known.computeIfAbsent(ChunkPos.pack(x, z), key -> new IntOpenHashSet()).add(y);
+        known.computeIfAbsent(ChunkPlace.key(x, z), key -> new IntOpenHashSet()).add(y);
         if (first) {
             cubes.sendHeights(player, column);
         }
@@ -117,14 +117,13 @@ final class PlayerView {
         if (order == null) {
             return;
         }
-        ChunkMap chunks = cubes.serverLevel().getChunkSource().chunkMap;
         int playerY = SectionPos.blockToSectionCoord(player.getBlockY());
         var columns = known.long2ObjectEntrySet().fastIterator();
         while (columns.hasNext()) {
             Long2ObjectMap.Entry<IntOpenHashSet> entry = columns.next();
             int x = ChunkPos.getX(entry.getLongKey());
             int z = ChunkPos.getZ(entry.getLongKey());
-            if (!chunks.isChunkTracked(player, x, z)) {
+            if (!Game.hasChunk(player, x, z)) {
                 columns.remove();
                 continue;
             }
@@ -138,7 +137,7 @@ final class PlayerView {
                 }
             }
             if (!tooFar.isEmpty()) {
-                Network.send(player, new ForgetPayload(x, z, tooFar.toIntArray()));
+                Network.send(player, new ForgetMessage(x, z, tooFar.toIntArray()));
             }
             if (entry.getValue().isEmpty()) {
                 columns.remove();

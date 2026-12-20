@@ -6,6 +6,13 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import oas.boundlessy.BoundlessY;
 import oas.boundlessy.cube.CubicLevel;
 import oas.boundlessy.cube.WidePos;
+import oas.boundlessy.net.ColumnMessage;
+import oas.boundlessy.net.CubeMessage;
+import oas.boundlessy.net.FloorMessage;
+import oas.boundlessy.net.ForgetMessage;
+import oas.boundlessy.net.LightMessage;
+import oas.boundlessy.net.Message;
+import oas.boundlessy.net.MessageKind;
 
 /** What the client does with the server's messages, the same for every loader. */
 public final class ClientMessages {
@@ -34,10 +41,23 @@ public final class ClientMessages {
         WidePos.setVanillaWire(false);
     }
 
-    public static <T> void handle(T payload, BiConsumer<ClientCubes, T> action) {
+    public static <T> void handle(T message, BiConsumer<ClientCubes, T> action) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != null && CubicLevel.of(level) instanceof ClientCubes cubes && cubes.isEnabled()) {
-            action.accept(cubes, payload);
+            action.accept(cubes, message);
         }
+    }
+
+    /** How a loader is told which method answers each message. */
+    public interface Receivers {
+        <T extends Message> void on(MessageKind<T> kind, BiConsumer<ClientCubes, T> action);
+    }
+
+    public static void listen(Receivers receivers) {
+        receivers.on(FloorMessage.KIND, ClientCubes::onFloor);
+        receivers.on(ColumnMessage.KIND, ClientCubes::onColumn);
+        receivers.on(CubeMessage.KIND, ClientCubes::onCube);
+        receivers.on(LightMessage.KIND, ClientCubes::onLight);
+        receivers.on(ForgetMessage.KIND, ClientCubes::onForget);
     }
 }

@@ -16,6 +16,7 @@ sourceSets.main {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = classes
+    options.compilerArgs += ['-Xmaxerrs', '2000']
 }
 
 // The mixins of a version are those its source folders hold, the ones of the client being in mixin/client.

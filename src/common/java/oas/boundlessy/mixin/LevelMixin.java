@@ -3,6 +3,7 @@ package oas.boundlessy.mixin;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import oas.boundlessy.BoundlessY;
+import oas.boundlessy.compat.Game;
 import oas.boundlessy.cube.CubicLevel;
 import oas.boundlessy.cube.LevelCubes;
 import oas.boundlessy.cube.WidePos;
@@ -30,11 +31,11 @@ public abstract class LevelMixin implements CubicLevel, LevelHeightAccessor {
         return boundlessy$cubes;
     }
 
-    @Override
+    /** Not declared by every Minecraft version. */
     public boolean isInsideBuildHeight(int y) {
         return boundlessy$cubes != null && boundlessy$cubes.isEnabled()
             ? y > -WidePos.LIMIT && y < WidePos.LIMIT
-            : y >= getMinY() && y < getMinY() + getHeight();
+            : y >= Game.minY(this) && y < Game.minY(this) + getHeight();
     }
 
     @Override
@@ -44,7 +45,7 @@ public abstract class LevelMixin implements CubicLevel, LevelHeightAccessor {
 
     /** Same as the game's own check, without refusing what is above or below the normal range. */
     public boolean hasChunksAt(int x0, int y0, int z0, int x1, int y1, int z1) {
-        return (boundlessy$cubes.isEnabled() || y1 >= getMinY() && y0 <= getMaxY()) && ((Level) (Object) this).hasChunksAt(x0, z0, x1, z1);
+        return (boundlessy$cubes.isEnabled() || y1 >= Game.minY(this) && y0 < Game.minY(this) + getHeight()) && ((Level) (Object) this).hasChunksAt(x0, z0, x1, z1);
     }
 
     @ModifyConstant(method = "isInWorldBoundsHorizontal", constant = {@Constant(intValue = 30000000), @Constant(intValue = -30000000)})

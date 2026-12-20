@@ -144,12 +144,10 @@ public final class MixinCheck {
                 String text = (String) wanted;
                 List<MethodNode> here = target.methods.stream()
                     .filter(method -> text.equals("*") || text.equals(method.name) || text.equals(method.name + "*") || text.equals(method.name + method.desc)).toList();
-                if (here.isEmpty()) {
-                    misses.add(name + "." + handler.name + ": no method " + target.name + "." + text);
-                }
                 found.addAll(here);
             }
             if (found.isEmpty()) {
+                misses.add(name + "." + handler.name + ": no method " + target.name + "." + list(note, "method"));
                 continue;
             }
             for (Object at : list(note, "at")) {
@@ -188,6 +186,13 @@ public final class MixinCheck {
     }
 
     private static boolean matches(String text, String target) {
+        // Names Fabric gives while running up to 1.21.11; the jar read here has those of Mojang.
+        if (target.equals("method_31607()I")) {
+            return matches(text, "getMinY()I") || matches(text, "getMinBuildHeight()I");
+        }
+        if (target.equals("method_31600()I")) {
+            return matches(text, "getMaxY()I") || matches(text, "getMaxBuildHeight()I");
+        }
         if (!target.contains("(") && !target.contains(":")) {
             String plain = target.startsWith("L") && target.endsWith(";") ? target.substring(1, target.length() - 1) : target;
             return text.equals(plain) || text.startsWith(target + "(") || text.startsWith(target + ":")

@@ -5,6 +5,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import oas.boundlessy.compat.Game;
 
 /**
  * What one world knows about its cubes. This base version is a world without cubes, as on a server without the mod;
@@ -20,9 +21,9 @@ public class LevelCubes {
 
     public LevelCubes(Level level) {
         this.level = level;
-        this.minSection = level.getMinY() >> 4;
-        this.nothing = new LevelChunkSection(level.palettedContainerFactory());
-        this.maxSection = level.getMinY() + level.getHeight() - 1 >> 4;
+        this.minSection = Game.minY(level) >> 4;
+        this.nothing = Game.emptySection(level);
+        this.maxSection = Game.minY(level) + level.getHeight() - 1 >> 4;
     }
 
     public Level level() {
@@ -70,7 +71,7 @@ public class LevelCubes {
 
     /** Called when a block is placed where no cube exists yet. */
     protected Cube create(CubeColumn column, int sectionY) {
-        Cube cube = new Cube(sectionY, new LevelChunkSection(level.palettedContainerFactory()));
+        Cube cube = new Cube(sectionY, Game.emptySection(level));
         cube.setLit();
         column.put(cube);
         return cube;
@@ -91,6 +92,6 @@ public class LevelCubes {
 
     /** Lowest height something can fall to before the void takes it. */
     public int voidHeight(int chunkX, int chunkZ) {
-        return level.getMinY();
+        return Game.minY(level);
     }
 }

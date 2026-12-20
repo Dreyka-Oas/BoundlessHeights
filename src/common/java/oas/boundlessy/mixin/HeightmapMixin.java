@@ -5,6 +5,7 @@ import net.minecraft.util.BitStorage;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
+import oas.boundlessy.compat.Game;
 import oas.boundlessy.cube.ColumnScan;
 import oas.boundlessy.cube.CubicChunk;
 import oas.boundlessy.cube.WideHeightmap;
@@ -54,7 +55,7 @@ public abstract class HeightmapMixin implements WideHeightmap {
             boolean changed = ColumnScan.updateHeight(cubic.boundlessy$column(), this, x, y, z, state);
             if (changed) {
                 int index = x + z * 16;
-                data.set(index, Math.clamp(heights[index] - chunk.getMinY(), 0, chunk.getHeight()));
+                data.set(index, Math.max(0, Math.min(heights[index] - Game.minY(chunk), chunk.getHeight())));
             }
             info.setReturnValue(changed);
         }

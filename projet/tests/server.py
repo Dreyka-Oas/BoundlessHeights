@@ -55,7 +55,8 @@ def install(p, folder):
 
 
 class Server:
-    def __init__(self, command, folder, log):
+    def __init__(self, command, folder, log, old):
+        self.old = old  # 1.20.1: no "tick sprint", no condition written inside a command
         self.lines, self.queue = [], queue.Queue()
         self.process = subprocess.Popen(command, cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT, text=True, errors="replace")
@@ -105,6 +106,9 @@ class Server:
 
     def ticks(self, count):
         """Lets game time pass, as fast as the machine can."""
+        if self.old:
+            time.sleep(count / 20 + 0.5)
+            return
         self.ask(f"tick sprint {count}", r"Sprint completed", 120)
 
     def stop(self):
@@ -123,7 +127,18 @@ LIT = '{condition:"minecraft:location_check",type:"minecraft:location_check",pre
 
 
 def light(server, x, y, z, level):
-    return server.passes(f"positioned {x} {y} {z} if predicate {LIT % level}")
+    predicate = f"light:{level}" if server.old else LIT % level
+    return server.passes(f"positioned {x} {y} {z} if predicate {predicate}")
+
+
+def write_light_pack(world):
+    """1.20.1 reads conditions from a data pack only."""
+    pack = world / "datapacks/light"
+    (pack / "data/light/predicates").mkdir(parents=True)
+    (pack / "pack.mcmeta").write_text('{"pack":{"pack_format":15,"description":"light"}}')
+    for level in range(16):
+        (pack / f"data/light/predicates/{level}.json").write_text(
+            '{"condition":"minecraft:location_check","predicate":{"light":{"light":%d}}}' % level)
 
 
 def first_visit(s, check):
@@ -143,7 +158,7 @@ def first_visit(s, check):
     check("build past the limit refused", not s.put(8, 1_000_100, 8, "minecraft:gold_block"))
     check("fill across the old ceiling", "64" in (s.ask("fill 0 310 0 0 373 0 minecraft:glass", r"filled|<--") or ""))
 
-    s.put(4, 1000, 4, 'minecraft:chest{Items:[{Slot:0b,id:"minecraft:diamond",count:7}]}')
+    s.put(4, 1000, 4, 'minecraft:chest{Items:[{Slot:0b,id:"minecraft:diamond",count:7,Count:7b}]}')
     check("chest keeps its items", "diamond" in (s.ask("data get block 4 1000 4 Items", r"block data|<--|not a block") or ""))
 
     s.put(10, 1000, 4, "minecraft:stone")
@@ -215,6 +230,9 @@ def test(cell, port):
     for leftover in ("world", "config", "mods", "logs", "crash-reports"):
         shutil.rmtree(folder / leftover, ignore_errors=True)
     (folder / "mods").mkdir()
+    old = p["minecraft_version"] == "1.20.1"
+    if old:
+        write_light_pack(folder / "world")
     shutil.copy(next((ROOT / "build/jars").glob(f"{p['mod_id']}-{cell}-*.jar")), folder / "mods")
     if p["loader"] == "fabric":
         shutil.copy(next(FABRIC_API.glob(f"{p['fabric_version']}/*/fabric-api-{p['fabric_version']}.jar")), folder / "mods")
@@ -225,7 +243,7 @@ def test(cell, port):
     subprocess.run([sys.executable, "-I", str(GUARD), "wait", "--ram-gb", "3"], stdout=subprocess.DEVNULL, check=True)
     lines = []
     for visit in (1, 2):
-        server = Server(command, folder, folder / f"visit{visit}.log")
+        server = Server(command, folder, folder / f"visit{visit}.log", old)
         try:
             if not server.wait(r"Done \(", 300):
                 bad.append(f"start {visit}: no Done line")

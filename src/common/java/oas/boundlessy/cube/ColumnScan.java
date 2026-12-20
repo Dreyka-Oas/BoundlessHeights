@@ -10,8 +10,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.phys.shapes.Shapes;
+import oas.boundlessy.compat.Game;
 
 /** Looks down a column of blocks, cubes included, jumping over the empty stretches between them. */
 public final class ColumnScan {
@@ -22,11 +22,11 @@ public final class ColumnScan {
 
     /** Same rule as the game's sky light: does light coming straight down stop between these two blocks? */
     private static boolean stopsSky(BlockState top, BlockState bottom) {
-        if (bottom.getLightDampening() != 0) {
+        if (Game.lightDampening(bottom) != 0) {
             return true;
         }
         return Shapes.faceShapeOccludes(
-            LightEngine.getOcclusionShape(top, Direction.DOWN), LightEngine.getOcclusionShape(bottom, Direction.UP));
+            Game.occlusionShape(top, Direction.DOWN), Game.occlusionShape(bottom, Direction.UP));
     }
 
     /** Lowest block lit by the open sky, knowing that the sky reaches {@code fromY}; MIN_VALUE = down to the void. */
