@@ -388,7 +388,7 @@ def prepare(cell, planets):
     (folder / "server.properties").write_text(
         f"online-mode=false\nserver-ip=127.0.0.1\nserver-port={port(cell)}\nlevel-seed=boundless\nwhite-list=false\nview-distance=4\nsimulation-distance=4\n"
         "spawn-protection=0\nuse-native-transport=false\nmax-tick-time=-1\npause-when-empty-seconds=-1\n")
-    subprocess.run([sys.executable, "-I", str(GUARD), "wait", "--ram-gb", "3"], stdout=subprocess.DEVNULL, check=True)
+    subprocess.run([sys.executable, "-I", str(GUARD), "wait", "--ram-gb", "3", "--timeout", "1800"], stdout=subprocess.DEVNULL, check=True)
     return command, folder, old
 
 
