@@ -1,43 +1,35 @@
 package oas.boundlessy.mixin;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
-import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import oas.boundlessy.gen.DeepGenerator;
-import org.spongepowered.asm.mixin.Final;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import oas.boundlessy.config.Settings;
+import oas.boundlessy.cube.CubicLevel;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** New ground has no bedrock floor where the rock goes on below. */
-@Mixin(NoiseBasedChunkGenerator.class)
+/** New ground has no bedrock floor where the rock goes on below. Only chunks just generated go through here. */
+@Mixin(LevelChunk.class)
 public abstract class TerrainMixin {
-    @Shadow
-    @Final
-    private Holder<NoiseGeneratorSettings> settings;
+    /** The game scatters its bedrock over the five lowest layers. */
+    private static final int BOUNDLESSY$BEDROCK_LAYERS = 5;
 
-    @ModifyReturnValue(
-        method = "buildTerrain(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/server/level/WorldGenRegion;Ljava/util/Set;Lnet/minecraft/world/level/levelgen/NoiseSettings;)Lnet/minecraft/world/level/chunk/ChunkAccess;",
-        at = @At("RETURN"))
-    private ChunkAccess boundlessy$openFloor(ChunkAccess chunk) {
-        BlockState rock = DeepGenerator.rockUnder(settings);
-        if (rock == null) {
-            return chunk;
+    @Inject(method = "<init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ProtoChunk;Lnet/minecraft/world/level/chunk/LevelChunk$PostLoadProcessor;)V", at = @At("TAIL"))
+    private void boundlessy$openFloor(ServerLevel level, ProtoChunk generated, LevelChunk.PostLoadProcessor postLoad, CallbackInfo info) {
+        BlockState rock = CubicLevel.of(level).floor();
+        LevelChunkSection lowest = ((LevelChunk) (Object) this).getSections()[0];
+        if (rock == null || !Settings.openBedrock() || !lowest.maybeHas(state -> state.is(Blocks.BEDROCK))) {
+            return;
         }
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int y = chunk.getMinY(); y < chunk.getMinY() + 5; y++) {
-            for (int i = 0; i < 256; i++) {
-                pos.set(chunk.getPos().getMinBlockX() + (i & 15), y, chunk.getPos().getMinBlockZ() + (i >> 4));
-                if (chunk.getBlockState(pos).is(Blocks.BEDROCK)) {
-                    chunk.setBlockState(pos, rock, 0);
-                }
+        for (int i = 0; i < BOUNDLESSY$BEDROCK_LAYERS << 8; i++) {
+            if (lowest.getBlockState(i & 15, i >> 8, i >> 4 & 15).is(Blocks.BEDROCK)) {
+                lowest.setBlockState(i & 15, i >> 8, i >> 4 & 15, rock, false);
             }
         }
-        return chunk;
     }
 }

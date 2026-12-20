@@ -1,6 +1,5 @@
 package oas.boundlessy.mixin.client;
 
-import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import oas.boundlessy.cube.Cube;
 import oas.boundlessy.cube.CubeColumn;
@@ -14,14 +13,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "net.minecraft.client.multiplayer.ClientChunkCache$Storage")
 public abstract class ClientChunkStorageMixin {
     @Shadow
-    private void markSectionEmpty(long section) {
-    }
+    public abstract void onSectionEmptinessChanged(int x, int y, int z, boolean empty);
 
     @Inject(method = "onChunkAdded", at = @At("TAIL"))
     private void boundlessy$listFilledCubes(LevelChunk chunk, CallbackInfo info) {
         for (Cube cube : CubeColumn.of(chunk).cubes()) {
             if (!cube.section().hasOnlyAir()) {
-                markSectionEmpty(SectionPos.asLong(chunk.getPos().x(), cube.y(), chunk.getPos().z()));
+                onSectionEmptinessChanged(chunk.getPos().x(), cube.y(), chunk.getPos().z(), true);
             }
         }
     }

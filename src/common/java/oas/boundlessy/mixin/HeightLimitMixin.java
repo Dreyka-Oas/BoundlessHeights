@@ -8,7 +8,6 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
-import net.minecraft.world.item.PlaceOnFluidBlockItem;
 import net.minecraft.world.item.ScaffoldingBlockItem;
 import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.level.block.ChorusFlowerBlock;
@@ -29,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin({
     AbstractHurtingProjectile.class, Bat.class, BeaconBlockEntity.class, BrushableBlock.class, ChorusFlowerBlock.class,
     DoorBlock.class, DoublePlantBlock.class, FallingBlock.class, FallingBlockEntity.class, FlyNodeEvaluator.class,
-    Ghast.class, PathNavigation.class, PistonBaseBlock.class, PlaceOnFluidBlockItem.class, PortalShape.class,
+    Ghast.class, PathNavigation.class, PistonBaseBlock.class, PortalShape.class,
     ScaffoldingBlockItem.class, ServerGamePacketListenerImpl.class, Shulker.class, VineBlock.class, WitherSkullBlock.class
 })
 public abstract class HeightLimitMixin {

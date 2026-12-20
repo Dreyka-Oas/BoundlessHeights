@@ -36,7 +36,7 @@ public abstract class SectionOcclusionGraphMixin {
         while (viewArea != null && sections.hasNext()) {
             long node = sections.nextLong();
             if (ClientCubes.isOuter(SectionPos.y(node))) {
-                SectionRenderDispatcher.RenderSection section = viewArea.getSections().getValue(node);
+                SectionRenderDispatcher.RenderSection section = ((ViewAreaInvoker) viewArea).boundlessy$section(node);
                 if (section != null) {
                     schedulePropagationFrom(section);
                 }

@@ -47,12 +47,7 @@ public final class DeepGenerator {
         return rocks == null ? null : new DeepGenerator(rocks, level.getSeed());
     }
 
-    /** Main block under worlds of this kind, or null for the void. */
-    public static BlockState rockUnder(Holder<NoiseGeneratorSettings> settings) {
-        DeepRocks rocks = rocksUnder(settings);
-        return rocks == null ? null : rocks.rock();
-    }
-
+    /** What lies under worlds of this kind, or null for the void. */
     private static DeepRocks rocksUnder(Holder<NoiseGeneratorSettings> settings) {
         BlockState fluid = settings.value().defaultFluid();
         if (!Settings.generateBelow() || fluid.isAir() || settings.is(NoiseGeneratorSettings.END) || settings.is(NoiseGeneratorSettings.FLOATING_ISLANDS)) {
