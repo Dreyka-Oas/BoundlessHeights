@@ -40,8 +40,9 @@ the places before playing, because ground nobody has changed is made again from 
 ## Files
 
 Cubes are kept in `boundlessheights/` inside the folder of each dimension. The normal heights stay in the game's own
-files, so a world still opens without the mod: what was built above and below simply does not show until it is back. One warning: the game itself cannot hold chunks past 30 million blocks, so
-run `/forceload remove` on those before you take the mod out.
+files, so a world still opens without the mod: what was built above and below simply does not show, and is back as soon
+as the mod is. One warning: the game itself cannot hold chunks past 30 million blocks, so run `/forceload remove` on
+those before you take the mod out.
 
 ## Settings
 
