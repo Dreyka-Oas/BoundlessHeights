@@ -19,6 +19,7 @@ repositories {
 }
 
 dependencies {
+    implementation("oas.dreyka.oascore:oascore-$loader-$minecraft_version:$oascore_version") { transitive = false }
     implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${loader_version}")
 }
 
@@ -32,7 +33,7 @@ renamer.classes(tasks.named('jar', Jar)) {
     archiveClassifier = ''
     // Its own choice is a Java 8 this PC may not have.
     javaLauncher = javaToolchains.launcherFor { spec -> spec.languageVersion = JavaLanguageVersion.of(java_version as int) }
-    output = rootProject.layout.projectDirectory.file("build/jars/${base.archivesName.get()}-${mod_version}.jar")
+    output = base.libsDirectory.file("${base.archivesName.get()}-${mod_version}.jar")
 }
 
 tasks.named('assemble') {
@@ -40,6 +41,7 @@ tasks.named('assemble') {
 }
 
 apply from: rootProject.file('gradle/forge-mixins.gradle')
+apply from: rootProject.file('gradle/carried.gradle')
 
 // The names inside the texts of the mixins are translated through a table made while compiling.
 def refmap = "${mod_id}.refmap.json".toString()
@@ -57,6 +59,12 @@ renamer.enableMixinRefmaps {
 
 tasks.named('renameJar') {
     mappings renamer.mixin.generatedMappings
+    // The renamer leaves a note for decompilers, of no use to players.
+    doLast {
+        java.nio.file.FileSystems.newFileSystem(output.get().asFile.toPath()).withCloseable { jar ->
+            java.nio.file.Files.deleteIfExists(jar.getPath('fernflower_abstract_parameter_names.txt'))
+        }
+    }
 }
 
 tasks.named('processResources', ProcessResources) {

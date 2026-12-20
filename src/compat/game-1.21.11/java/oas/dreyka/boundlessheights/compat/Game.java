@@ -34,6 +34,9 @@ public final class Game {
     public static final String CHORUS_JUMP = "net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect";
     public static final String CHORUS_JUMP_METHOD = "apply";
 
+    /** Method of the world that tells whether rain falls on a block. */
+    public static final String RAIN_CHECK = "precipitationAt";
+
     private Game() {
     }
 

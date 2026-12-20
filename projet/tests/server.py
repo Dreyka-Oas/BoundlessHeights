@@ -1,6 +1,8 @@
 """Starts built jars on real dedicated servers and checks the mod through the console.
 
-usage: server.py [-j N] [cell...]      cell = loader-version, for example fabric-26.4.1; none = all
+usage: server.py [--planets] [cell...]      cell = loader-version, for example fabric-26.4.1; none = all
+--planets: checks the edge of the world's own planet and the planets of other mods, with the jars of build/example
+(made by ./gradlew build -Pexample), instead of everything else in an endless world.
 """
 import pathlib
 import queue
@@ -11,7 +13,6 @@ import sys
 import threading
 import time
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from client import wait_for_room
@@ -23,7 +24,6 @@ INSTALLERS = HOME / ".local/share/mcweb/installers"
 FABRIC_API = pathlib.Path("/root/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api")
 GUARD = HOME / ".claude/skills/resource-guard/scripts/guard.py"
 FIRST_PORT = 26100
-install_lock = threading.Lock()
 
 
 def properties(cell):
@@ -31,6 +31,14 @@ def properties(cell):
     lines = (ROOT / "gradle.properties").read_text().splitlines()
     lines += (ROOT / "versions" / loader / version / "gradle.properties").read_text().splitlines()
     return {"loader": loader, "minecraft_version": version} | dict(line.split("=", 1) for line in lines if "=" in line)
+
+
+def all_cells():
+    return sorted(f"{file.parts[-3]}-{file.parts[-2]}" for file in (ROOT / "versions").glob("*/*/gradle.properties"))
+
+
+def port(cell):
+    return FIRST_PORT + all_cells().index(cell)
 
 
 def install(p, folder):
@@ -43,7 +51,7 @@ def install(p, folder):
             urllib.request.urlretrieve(f"https://meta.fabricmc.net/v2/versions/loader/{version}/{loader}/2.0.1/server/jar", folder / "server.jar")
         else:
             name = f"forge-{version}-{loader}" if p["loader"] == "forge" else f"neoforge-{loader}"
-            with install_lock, open(folder / "install.log", "w") as log:
+            with open(folder / "install.log", "w") as log:
                 subprocess.run([java, "-Xmx1g", "-jar", INSTALLERS / f"{name}-installer.jar", "--installServer", folder],
                                cwd=folder, stdout=log, stderr=log, check=True)
         (folder / "installed").touch()
@@ -205,6 +213,7 @@ def first_visit(s, check):
     s.ticks(20)
     lights(s, check)
     far_corner(s, check)
+    enderman_jumps(s, check)
 
     s.say("execute positioned 8 0 8 positioned over motion_blocking run summon minecraft:marker ~ ~ ~ {Tags:[\"top\"]}")
     check("highest block found", "9.99999001E8d" in (s.ask("data get entity @e[tag=top,limit=1] Pos", r"entity data|No entity") or ""))
@@ -214,6 +223,20 @@ def first_visit(s, check):
         check(f"{world} at {y}", s.put(5, y, 5, "minecraft:gold_block", world) and s.block(5, y, 5, "minecraft:gold_block", world))
     check("nether ground goes down", not s.block(5, -300, 5, "minecraft:air", "the_nether") or not s.block(9, -310, 9, "minecraft:air", "the_nether"))
     check("nothing under the end", s.block(9, -300, 9, "minecraft:air", "the_end"))
+
+
+def enderman_jumps(s, check):
+    """Hurt far above any ground, an enderman looks for a place below: the search must not freeze the server."""
+    y = 600_000_000
+    s.ask(f"fill 0 {y + 40} 0 31 {y + 40} 31 minecraft:stone", "filled")
+    s.ask(f"summon minecraft:enderman 16.5 {y + 41} 16.5 {{Tags:[jumper],PersistenceRequired:1b}}", "Summoned")
+    answered = True
+    for _ in range(12):
+        answered = answered and s.ask("damage @e[tag=jumper,limit=1] 0.5 minecraft:drown", r"Applied|invulnerable|No entity|<--", 4)
+        time.sleep(0.55)  # a creature just hurt cannot be hurt again at once
+    check("an enderman jumping up there never freezes the server", answered)
+    s.ask("kill @e[tag=jumper]", "Killed|No entity")
+    s.ask(f"fill 0 {y + 40} 0 31 {y + 40} 31 minecraft:air", "filled")  # or it would shade everything below
 
 
 def far_corner(s, check):
@@ -262,12 +285,81 @@ def still_there(s, check, when):
     lights(s, lambda name, ok: check(f"{when}: {name}", ok))
 
 
-def test(cell, port):
-    p, folder, done, bad = properties(cell), SERVERS / cell, [], []
+def rock(s, x, y, z, height=16):
+    """How many blocks of natural rock a chunk holds between y and y + height - 1. Turns them into smooth stone."""
+    answer = s.ask(f"fill {x} {y} {z} {x + 15} {y + height - 1} {z + 15} minecraft:smooth_stone replace #minecraft:base_stone_overworld", r"No blocks|filled|<--|not loaded") or ""
+    count = re.search(r"filled (\d+)", answer)
+    return int(count[1]) if count else 0 if "No blocks" in answer else -1
 
-    def check(name, ok):
-        (done if ok else bad).append(name)
 
+def planets_first_visit(s, check):
+    for x, z in ((0, 0), (49984, 0), (-50016, 0), (0, 49984), (50400, 0), (50400, 800)):
+        s.ask(f"execute in minecraft:overworld run forceload add {x} {z} {x + 31} {z + 15}", r"force loaded|Marked")
+    s.ticks(40)
+    for side, inside, outside in (("east", (49984, 0), (50000, 0)), ("west", (-50000, 0), (-50016, 0))):
+        check(f"ground up to the {side} edge", s.soon(lambda: rock(s, inside[0], -60, inside[1], 64) > 3000))
+        check(f"deep ground up to the {side} edge", rock(s, inside[0], -2000, inside[1]) > 1000)
+        check(f"nothing past the {side} edge", s.soon(lambda: rock(s, outside[0], -60, outside[1], 128) == 0))
+        check(f"nothing deep past the {side} edge", rock(s, outside[0], -2000, outside[1]) == 0)
+    check("rock at the bottom of the world", rock(s, 0, -50000, 0) > 1000)
+    check("nothing under the bottom", rock(s, 0, -50016, 0) == 0)
+    check("no water past the edge", "No blocks" in (s.ask("fill 50000 0 0 50015 100 15 minecraft:glass replace minecraft:water", r"No blocks|filled|<--") or ""))
+
+    s.ask("fill 49990 4999 0 50008 4999 15 minecraft:stone", "filled")
+    s.put(49999, 5000, 8, "minecraft:water")
+    s.ticks(60)
+    check("water runs to the edge and stops", s.soon(lambda: s.block(49998, 5000, 8, "minecraft:water")) and s.block(50000, 5000, 8, "minecraft:air"))
+
+    check("moon, inside", s.block(50400, 2000, 0, "minecraft:andesite"))
+    check("moon, surface", s.block(50400, 2120, 0, "minecraft:gravel") and s.block(50400, 2121, 0, "minecraft:air"))
+    check("moon, underside", s.block(50400, 1880, 0, "minecraft:gravel") and s.block(50400, 1879, 0, "minecraft:air"))
+    check("planet at normal heights", s.block(50400, 140, 800, "minecraft:snow_block") and s.block(50400, 100, 800, "minecraft:packed_ice") and s.block(50400, 59, 800, "minecraft:air"))
+    check("sun on the moon", s.soon(lambda: light(s, 50400, 2121, 0, 15)))
+    check("night under the moon", s.soon(lambda: light(s, 50416, 1879, 8, 0)))
+    check("night far under the moon", s.soon(lambda: light(s, 50416, 1000, 8, 0)))
+    check("sun beside the moon", s.soon(lambda: light(s, 50416, 2200, 8, 15)))
+    check("sun on the planet at normal heights", s.soon(lambda: light(s, 50400, 141, 800, 15)))
+    for place, x, y, z, biome in (("moon", 50400, 2125, 0, "desert"), ("planet at normal heights", 50400, 150, 800, "snowy_plains"),
+                                  ("space", 50400, 5000, 0, "the_void"), ("space beside the edge", 50010, 60, 8, "the_void")):
+        check(f"climate, {place}", s.passes(f"if biome {x} {y} {z} minecraft:{biome}"))
+    check("climate of home untouched", s.passes("unless biome 8 60 8 minecraft:the_void"))
+
+    s.ask("fill 4 199 4 12 199 12 minecraft:stone", "filled")
+    for name, x, y, z in (("heavy", 8, 222, 8), ("light", 50400, 163, 800)):
+        s.ask(f"summon minecraft:cow {x}.5 {y} {z}.5 {{Tags:[{name}]}}", "Summoned")
+    check("a fall kills at home", s.soon(lambda: s.passes("unless entity @e[tag=heavy]"), 20))
+    check("the same fall is harmless where things are light", s.soon(lambda: s.passes("positioned 50400.5 141 800.5 if entity @e[tag=light,distance=..3]"), 30))
+    check("planet changed by hand", s.put(50400, 2000, 0, "minecraft:gold_block") and s.put(50400, 2121, 0, "minecraft:gold_block"))
+    sun_and_moon(s, check)
+
+
+def sun_and_moon(s, check):
+    """The two bodies every world has."""
+    s.ask("forceload add 60000 0 60031 31", r"force loaded|Marked")
+    s.ask("forceload add -60000 0 -59969 31", r"force loaded|Marked")
+    s.ticks(20)
+    check("real moon, inside", s.soon(lambda: s.block(60000, 2000, 0, "minecraft:stone")))
+    check("real moon, ends", s.block(60000, 2520, 0, "minecraft:air") and s.block(60000, 1480, 0, "minecraft:air"))
+    check("sun, inside", s.soon(lambda: s.block(-60000, 2000, 0, "minecraft:netherrack")))
+    check("sun, ends", s.block(-60000, 3510, 0, "minecraft:air") and s.block(-60000, 490, 0, "minecraft:air"))
+    check("light of the sun reaches its underside", s.soon(lambda: any(s.block(x, y, 8, "minecraft:air") and light(s, x, y, 8, 14) for x in (-59996, -59984, -59972) for y in range(490, 508))))
+
+
+def planets_stay(s, check, when):
+    check(f"{when}: changes on the moon", s.block(50400, 2000, 0, "minecraft:gold_block") and s.block(50400, 2121, 0, "minecraft:gold_block"))
+    check(f"{when}: rest of the moon", s.block(50401, 2000, 0, "minecraft:andesite") and s.block(50401, 2119, 0, "minecraft:gravel"))
+    check(f"{when}: edge", rock(s, 50000, -2000, 0) == 0 and s.block(49990, -1990, 8, "minecraft:smooth_stone") | s.block(49985, -1995, 3, "minecraft:smooth_stone") | s.block(49995, -1988, 12, "minecraft:smooth_stone"))
+
+
+def old_world(s, check):
+    """Without the file written at its creation, a world is an old one: it must go on where it would have been cut."""
+    s.ask("execute in minecraft:overworld run forceload add 50000 6400 50015 6415", r"force loaded|Marked")
+    check("world made before the mod: never cut", s.soon(lambda: rock(s, 50000, -60, 6400, 64) > 3000) and rock(s, 50000, -2000, 6400) > 1000)
+
+
+def prepare(cell, planets):
+    """An empty server folder holding the jar to test."""
+    p, folder = properties(cell), SERVERS / cell
     command = install(p, folder)
     for leftover in ("world", "config", "mods", "logs", "crash-reports"):
         shutil.rmtree(folder / leftover, ignore_errors=True)
@@ -275,42 +367,98 @@ def test(cell, port):
     old = p["minecraft_version"] == "1.20.1"
     if old:
         write_light_pack(folder / "world")
-    shutil.copy(next((ROOT / "build/jars").glob(f"{p['mod_id']}-{cell}-*.jar")), folder / "mods")
+    shutil.copy(next((ROOT / ("build/example" if planets else "build/jars")).glob(f"{p['mod_id']}-{cell}-*.jar")), folder / "mods")
     if p["loader"] == "fabric":
         shutil.copy(next(FABRIC_API.glob(f"{p['fabric_version']}/*/fabric-api-{p['fabric_version']}.jar")), folder / "mods")
     (folder / "eula.txt").write_text("eula=true\n")
     (folder / "server.properties").write_text(
-        f"online-mode=false\nserver-ip=127.0.0.1\nserver-port={port}\nlevel-seed=boundless\nview-distance=4\nsimulation-distance=4\n"
+        f"online-mode=false\nserver-ip=127.0.0.1\nserver-port={port(cell)}\nlevel-seed=boundless\nview-distance=4\nsimulation-distance=4\n"
         "spawn-protection=0\nuse-native-transport=false\nmax-tick-time=-1\npause-when-empty-seconds=-1\n")
     subprocess.run([sys.executable, "-I", str(GUARD), "wait", "--ram-gb", "3"], stdout=subprocess.DEVNULL, check=True)
+    return command, folder, old
+
+
+def settings_file(folder):
+    return folder / "config/oas/boundlessheights/boundlessheights.json"
+
+
+def planet_files(folder):
+    """Where the size of the planet is remembered: the folder changed with 26.1."""
+    return [folder / "world" / path / "boundlessheights/planet.properties" for path in (".", "dimensions/minecraft/overworld")]
+
+
+def alarms(lines):
+    return ["log: " + line.strip()[:220] for line in lines if re.search(r"/(ERROR|FATAL)\]|Exception|Mixin.*fail", line) and "No SystemInfoProvider" not in line][:6]
+
+
+def without_the_mod(command, folder, old, check):
+    """Opens the world in the plain game, then with the mod again: nothing built may be lost."""
+    jar, lines = next((folder / "mods").glob("boundlessheights-*.jar")), []
+    aside = folder / jar.name
+    for name, there in (("without the mod", False), ("with the mod again", True)):
+        jar.replace(aside) if not there else aside.replace(jar)
+        wait_for_room(150)
+        server = Server(command, folder, folder / f"{name.replace(' ', '-')}.log", old)
+        try:
+            check(f"{name}: starts", server.wait(r"Done \(", 300))
+            for x, y, z in BUILDS:
+                if there or -64 <= y < 320:
+                    check(f"{name}: block at {y}", server.soon(lambda: server.block(x, y, z, "minecraft:gold_block"), 20))
+        finally:
+            server.stop()
+            lines += server.lines
+    return lines
+
+
+def test(cell, planets):
+    done, bad = [], []
+
+    def check(name, ok):
+        (done if ok else bad).append(name)
+
+    command, folder, old = prepare(cell, planets)
+    size = planet_files(folder)
+    if not planets:
+        settings_file(folder).parent.mkdir(parents=True)
+        settings_file(folder).write_text('{"homeWidth": 0}')
     lines = []
-    for visit in (1, 2):
-        wait_for_room(100)
+    for visit in (1, 2, 3) if planets else (1, 2):
+        if visit == 3:
+            check("size of the planet remembered", [file.read_text().split()[-1] for file in size if file.exists()] == ["half=50000"])
+            for file in size:
+                file.unlink(missing_ok=True)
+        wait_for_room(150)
         server = Server(command, folder, folder / f"visit{visit}.log", old)
         try:
             if not server.wait(r"Done \(", 300):
                 bad.append(f"start {visit}: no Done line")
                 break
+            if visit == 3:
+                old_world(server, check)
+                continue
+            visit_first, stays = (planets_first_visit, planets_stay) if planets else (first_visit, still_there)
             if visit == 1:
-                first_visit(server, check)
+                visit_first(server, check)
                 server.ticks(500)
-                still_there(server, check, "after unloading")
-            else:
-                still_there(server, check, "after a restart")
+            stays(server, check, "after unloading" if visit == 1 else "after a restart")
+            if visit == 2:
+                # The plain game refuses to open a world told to keep land loaded past 30 million blocks.
+                server.ask("forceload remove all", "no longer|No chunks|Unmarked")
         finally:
             server.stop()
             lines += server.lines
-    bad += ["log: " + line.strip()[:220] for line in lines if re.search(r"/(ERROR|FATAL)\]|Exception|Mixin.*fail", line) and "No SystemInfoProvider" not in line][:6]
+    if not planets and not bad:
+        lines += without_the_mod(command, folder, old, check)
+    bad += alarms(lines)
     if list(folder.glob("crash-reports/*")):
         bad.append("crash report")
     return done, bad
 
 
-def run(numbered):
-    index, cell = numbered
+def run(cell, planets):
     started = time.time()
     try:
-        done, bad = test(cell, FIRST_PORT + index)
+        done, bad = test(cell, planets)
     except Exception as error:
         done, bad = [], [repr(error)]
     print(f"{'FAIL' if bad else 'OK  '} {cell}: {len(done)}/{len(done) + len(bad)} in {time.time() - started:.0f} s", *(f"\n     - {name}" for name in bad), flush=True)
@@ -318,12 +466,9 @@ def run(numbered):
 
 
 def main():
-    arguments, jobs = sys.argv[1:], 1
-    if arguments[:1] == ["-j"]:
-        jobs, arguments = int(arguments[1]), arguments[2:]
-    cells = arguments or sorted(f"{file.parts[-3]}-{file.parts[-2]}" for file in (ROOT / "versions").glob("*/*/gradle.properties"))
-    with ThreadPoolExecutor(jobs) as pool:
-        passed = list(pool.map(run, enumerate(cells)))
+    planets = sys.argv[1:2] == ["--planets"]
+    cells = sys.argv[1 + planets:] or all_cells()
+    passed = [run(cell, planets) for cell in cells]
     print(f"{sum(passed)}/{len(passed)} cells")
     sys.exit(not all(passed))
 

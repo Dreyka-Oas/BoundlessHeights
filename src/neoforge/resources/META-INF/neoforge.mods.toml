@@ -1,6 +1,7 @@
 modLoader="javafml"
 loaderVersion="[1,)"
 license="${mod_license}"
+issueTrackerURL="https://github.com/Dreyka-Oas/BoundlessHeights/issues"
 
 [[mods]]
 modId="${mod_id}"
@@ -8,8 +9,14 @@ version="${mod_version}"
 displayName="${mod_name}"
 displayURL="https://github.com/Dreyka-Oas/BoundlessHeights"
 logoFile="logo.png"
+logoBlur=false
 authors="${mod_authors}"
-description="${mod_description}"
+credits="${mod_authors}"
+description='''
+${mod_description}
+
+Patreon: https://www.patreon.com/DreykaOas
+'''
 
 [[mixins]]
 config="${mod_id}.mixins.json"
@@ -26,4 +33,11 @@ config="${mod_id}.mixins.json"
     type="required"
     versionRange="[${minecraft_version}]"
     ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="oascore"
+    type="required"
+    versionRange="[${oascore_version},)"
+    ordering="AFTER"
     side="BOTH"

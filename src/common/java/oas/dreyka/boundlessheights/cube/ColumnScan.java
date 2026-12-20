@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -47,7 +48,7 @@ public final class ColumnScan {
                     }
                     int next = section == null ? column.nextSectionBelow(sectionY, NOTHING) : sectionY - 1;
                     if (next == NOTHING) {
-                        return column.world().floor() == null ? NOTHING : SectionPos.sectionToBlockCoord(column.world().minSection());
+                        return NOTHING;
                     }
                     y = SectionPos.sectionToBlockCoord(next + 1);
                     top = air;
@@ -117,6 +118,11 @@ public final class ColumnScan {
         return SectionPos.sectionToBlockCoord(column.world().minSection());
     }
 
+    /** Highest block that matches at or under {@code fromY}; right under the normal range when there is none. */
+    public static int highest(LevelChunk chunk, int x, int z, int fromY, Predicate<BlockState> wanted) {
+        return heightBelow(CubeColumn.of(chunk), x & 15, z & 15, fromY, wanted) - 1;
+    }
+
     /** Height map rule of the game, for any height. Returns true when the map changed. */
     public static boolean updateHeight(CubeColumn column, WideHeightmap map, int x, int y, int z, BlockState state) {
         int[] heights = map.boundlessheights$wide();
@@ -154,9 +160,14 @@ public final class ColumnScan {
                 }
             }
         }
-        if (cube.y() > column.world().maxSection() && !cube.section().hasOnlyAir()) {
+        LevelCubes world = column.world();
+        // A planet under the normal heights, with nothing above it, is the highest thing there.
+        int nothing = cube.y() < world.minSection() && !world.ground().isDeep(ChunkPlace.x(column.chunk().getPos()), cube.y(), ChunkPlace.z(column.chunk().getPos()))
+            && world.ground().hasPlanets(ChunkPlace.x(column.chunk().getPos()), ChunkPlace.z(column.chunk().getPos()))
+            ? SectionPos.sectionToBlockCoord(world.minSection()) : NOTHING;
+        if ((cube.y() > world.maxSection() || nothing != NOTHING) && !cube.section().hasOnlyAir()) {
             for (Map.Entry<Heightmap.Types, Heightmap> entry : column.chunk().getHeightmaps()) {
-                raiseHeights((WideHeightmap) entry.getValue(), cube, bottom, top);
+                raiseHeights((WideHeightmap) entry.getValue(), cube, bottom, top, nothing);
             }
         }
         return changed;
@@ -180,12 +191,14 @@ public final class ColumnScan {
         return edge == top ? skyEdgeBelow(column, x, z, bottom) : edge;
     }
 
-    private static void raiseHeights(WideHeightmap map, Cube cube, int bottom, int top) {
+    /** @param nothing height that stands for a column without any block */
+    private static void raiseHeights(WideHeightmap map, Cube cube, int bottom, int top, int nothing) {
         int[] heights = map.boundlessheights$wide();
         for (int index = 0; index < 256; index++) {
-            for (int y = top - 1; y >= bottom && y >= heights[index]; y--) {
+            for (int y = top - 1; y >= bottom && (y >= heights[index] || heights[index] == nothing); y--) {
                 if (map.boundlessheights$isOpaque(cube.section().getBlockState(index & 15, y & 15, index >> 4))) {
                     heights[index] = y + 1;
+                    break;
                 }
             }
         }

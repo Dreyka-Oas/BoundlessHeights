@@ -8,3 +8,9 @@ apply from: rootProject.file('gradle/shared.gradle')
 neoForge {
     version = project.loader_version
 }
+
+dependencies {
+    implementation("oas.dreyka.oascore:oascore-$loader-$minecraft_version:$oascore_version") { transitive = false }
+}
+
+apply from: rootProject.file('gradle/carried.gradle')

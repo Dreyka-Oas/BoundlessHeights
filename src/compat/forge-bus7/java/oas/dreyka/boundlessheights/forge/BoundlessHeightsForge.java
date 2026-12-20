@@ -7,11 +7,13 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import oas.dreyka.boundlessheights.BoundlessHeights;
 import oas.dreyka.boundlessheights.client.ClientMessages;
+import oas.dreyka.boundlessheights.config.Settings;
 
 /** Forge entry point. */
 @Mod(BoundlessHeights.MOD_ID)
 public final class BoundlessHeightsForge {
     public BoundlessHeightsForge() {
+        Settings.register();
         ForgeNetwork.register();
         GatherLoginConfigurationTasksEvent.BUS.addListener(event -> event.addTask(ForgeNetwork.greeting()));
         if (FMLEnvironment.dist == Dist.CLIENT) {

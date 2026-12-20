@@ -6,23 +6,34 @@
   "description": "${mod_description}",
   "authors": ["${mod_authors}"],
   "contact": {
-    "sources": "https://github.com/Dreyka-Oas/BoundlessHeights"
+    "homepage": "https://github.com/Dreyka-Oas/BoundlessHeights",
+    "sources": "https://github.com/Dreyka-Oas/BoundlessHeights",
+    "issues": "https://github.com/Dreyka-Oas/BoundlessHeights/issues"
   },
   "license": "${mod_license}",
   "icon": "logo.png",
   "environment": "*",
   "entrypoints": {
-    "main": ["oas.dreyka.boundlessheights.fabric.BoundlessHeightsFabric"],
-    "client": ["oas.dreyka.boundlessheights.fabric.BoundlessHeightsFabricClient"]
+    "main": [{ "adapter": "oas", "value": "oas.dreyka.boundlessheights.fabric.BoundlessHeightsFabric" }],
+    "client": [{ "adapter": "oas", "value": "oas.dreyka.boundlessheights.fabric.BoundlessHeightsFabricClient" }]
   },
   "mixins": ["boundlessheights.mixins.json"],
+  "jars": [{ "file": "META-INF/jars/oascore-fabric-${minecraft_version}-${oascore_version}.jar" }],
   "depends": {
     "fabricloader": ">=0.15.0",
-    "fabric-api": "*",
     "minecraft": "${minecraft_version}",
+    "oascore": ">=${oascore_version}"
+  },
+  "recommends": {
+    "fabric-api": ">=${fabric_version}",
     "java": ">=${java_version}"
   },
   "breaks": {
     "sodium": "*"
+  },
+  "custom": {
+    "modmenu": {
+      "links": { "modmenu.patreon": "https://www.patreon.com/DreykaOas" }
+    }
   }
 }

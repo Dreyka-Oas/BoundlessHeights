@@ -1,0 +1,24 @@
+// Jars inside the jar. Forge and NeoForge find them through a list, and keep the newest of each group and artifact.
+def inner = loader == 'fabric' ? 'META-INF/jars' : 'META-INF/jarjar'
+
+tasks.named('jar', Jar) {
+    from(configurations.carriedJars) { into inner }
+}
+
+if (loader != 'fabric') {
+    def jarList = tasks.register('jarList') {
+        def list = layout.buildDirectory.file('jar-list/metadata.json')
+        def text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([jars: configurations.carriedJars.dependencies.collect { [
+            identifier: [group: it.group, artifact: it.name],
+            version: [range: "[$it.version,)".toString(), artifactVersion: it.version],
+            path: "$inner/$it.name-${it.version}.jar".toString(),
+            // Only Forge 1.20.1 runs with other names than those of the sources, and only a mod uses the names of the game.
+            isObfuscated: minecraft_version == '1.20.1' && it.group == 'oas.dreyka.oascore'] }]))
+        inputs.property('text', text)
+        outputs.file(list)
+        doLast { list.get().asFile.text = text }
+    }
+    tasks.named('jar', Jar) {
+        from(jarList) { into inner }
+    }
+}

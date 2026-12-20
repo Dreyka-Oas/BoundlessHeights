@@ -26,6 +26,8 @@ final class PlayerView {
     /** Cubes are dropped this many sections after they stop being wanted, so a small step back costs nothing. */
     static final int MARGIN = 2;
     private static final int STEPS_PER_TICK = 4000;
+    /** Once everything around has been shown, how long until the next look: a planet or a cube may have been missed. */
+    private static final int REST_TICKS = 20;
 
     private final ServerCubes cubes;
     private final ServerPlayer player;
@@ -33,6 +35,9 @@ final class PlayerView {
     private long center = Long.MIN_VALUE;
     private ViewOrder order;
     private int cursor;
+    /** Cubes looked at since the last one that still had to be shown. */
+    private int settled;
+    private int rest;
 
     PlayerView(ServerCubes cubes, ServerPlayer player) {
         this.cubes = cubes;
@@ -55,6 +60,7 @@ final class PlayerView {
     /** The chunk is about to be sent again from scratch, or was dropped. */
     void forgetColumn(long chunk) {
         known.remove(chunk);
+        rest = 0;
     }
 
     /** Is this section close enough to this player to stay loaded? */
@@ -74,6 +80,12 @@ final class PlayerView {
             center = at.asLong();
             order = wanted;
             cursor = 0;
+            settled = 0;
+            rest = 0;
+        }
+        if (rest > 0) {
+            rest--;
+            return;
         }
         int sends = Settings.cubesPerTick();
         for (int steps = Math.min(STEPS_PER_TICK, order.size()); steps > 0 && sends > 0; steps--) {
@@ -81,14 +93,22 @@ final class PlayerView {
                 cursor = 0;
             }
             int index = cursor++;
+            if (++settled > order.size()) {
+                settled = 0;
+                rest = REST_TICKS;
+                return;
+            }
             int y = at.y() + order.y(index);
             if (!cubes.isOutside(y) || Math.abs(y) >= WidePos.SECTION_LIMIT) {
                 continue;
             }
             int x = at.x() + order.x(index);
             int z = at.z() + order.z(index);
-            if (!knows(x, y, z) && Game.hasChunk(player, x, z) && show(x, y, z)) {
-                sends--;
+            if (!knows(x, y, z) && Game.hasChunk(player, x, z)) {
+                settled = 0;
+                if (show(x, y, z)) {
+                    sends--;
+                }
             }
         }
     }
@@ -107,9 +127,9 @@ final class PlayerView {
         boolean first = !knowsColumn(x, z);
         known.computeIfAbsent(ChunkPlace.key(x, z), key -> new IntOpenHashSet()).add(y);
         if (first) {
-            cubes.sendHeights(player, column);
+            cubes.sender().sendHeights(player, column);
         }
-        return cubes.sendSection(player, column, y, cube);
+        return cubes.sender().sendSection(player, column, y, cube);
     }
 
     /** Tells the client to drop what is now too high or too low, and forgets the chunks it no longer has. */

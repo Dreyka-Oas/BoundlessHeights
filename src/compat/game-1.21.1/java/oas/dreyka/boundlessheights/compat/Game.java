@@ -38,6 +38,9 @@ public final class Game {
     private static final Codec<PalettedContainer<BlockState>> BLOCK_STATES = PalettedContainer.codecRW(
         Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES, Blocks.AIR.defaultBlockState());
 
+    /** Method of the world that tells whether rain falls on a block. */
+    public static final String RAIN_CHECK = "isRainingAt";
+
     private Game() {
     }
 

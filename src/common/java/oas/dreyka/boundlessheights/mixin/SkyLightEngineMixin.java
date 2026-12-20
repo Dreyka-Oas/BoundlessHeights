@@ -61,6 +61,9 @@ public abstract class SkyLightEngineMixin extends LightEngine {
     }
 
     /**
+     * Goes through every section, as {@link #addSourcesAbove} does: those made since the sky changed are right already,
+     * the others are not.
+     *
      * @author Dreyka Oas
      * @reason Jump over empty sections
      */
@@ -80,7 +83,7 @@ public abstract class SkyLightEngineMixin extends LightEngine {
                 for (int y = Math.min(bottom + 15, startY); y >= bottom; y--) {
                     long blockNode = BlockPos.asLong(x, y, z);
                     if (layers.boundlessheights$level(blockNode) != 15) {
-                        return;
+                        break;
                     }
                     layers.boundlessheights$setLevel(blockNode, 0);
                     enqueueDecrease(blockNode, y == startY ? REMOVE_TOP_SKY_SOURCE_ENTRY : REMOVE_SKY_SOURCE_ENTRY);
@@ -109,7 +112,7 @@ public abstract class SkyLightEngineMixin extends LightEngine {
                 for (int y = Math.max(bottom, startY); y <= bottom + 15; y++) {
                     long blockNode = BlockPos.asLong(x, y, z);
                     if (layers.boundlessheights$level(blockNode) == 15) {
-                        return;
+                        break;
                     }
                     layers.boundlessheights$setLevel(blockNode, 15);
                     if (y < neighbor || y == lowestSourceY) {

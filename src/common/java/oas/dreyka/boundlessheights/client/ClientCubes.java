@@ -25,8 +25,8 @@ import oas.dreyka.boundlessheights.cube.WideHeightmap;
 import oas.dreyka.boundlessheights.cube.WidePos;
 import oas.dreyka.boundlessheights.net.ColumnMessage;
 import oas.dreyka.boundlessheights.net.CubeMessage;
-import oas.dreyka.boundlessheights.net.FloorMessage;
 import oas.dreyka.boundlessheights.net.ForgetMessage;
+import oas.dreyka.boundlessheights.net.HomeMessage;
 import oas.dreyka.boundlessheights.net.LayerBytes;
 import oas.dreyka.boundlessheights.net.LightMessage;
 
@@ -70,9 +70,10 @@ public final class ClientCubes extends LevelCubes {
         return chunk == null ? null : CubeColumn.of(chunk);
     }
 
-    public void onFloor(FloorMessage message) {
+    public void onHome(HomeMessage message) {
         if (level.dimension().equals(message.dimension())) {
-            setFloor(message.floor());
+            ground().setHome(message.planet());
+            ground().setSky(message.sky());
         }
     }
 

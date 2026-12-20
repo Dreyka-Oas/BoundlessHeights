@@ -1,14 +1,27 @@
 // What every version of every loader has in common.
 version = mod_version
 group = 'oas.dreyka.boundlessheights'
+// With -Pexample the jar also holds the test planets, and goes to its own folder.
+def example = project.hasProperty('example')
 base.archivesName = "${mod_id}-${loader}-${minecraft_version}"
-base.libsDirectory = rootProject.layout.projectDirectory.dir('build/jars')
+base.libsDirectory = rootProject.layout.projectDirectory.dir(example ? 'build/example' : 'build/jars')
 
 int classes = java_version as int
 java.toolchain.languageVersion = JavaLanguageVersion.of(classes)
 
+// OasCore holds the settings and their screen; it travels inside the jar.
+repositories {
+    mavenLocal { content { includeGroup 'oas.dreyka.oascore' } }
+}
+
+configurations { carriedJars { transitive = false } }
+
+dependencies {
+    carriedJars "oas.dreyka.oascore:oascore-$loader-$minecraft_version:$oascore_version"
+}
+
 sourceSets.main {
-    def folders = ['common', loader] + compat.split(',').collect { "compat/${it.trim()}" }
+    def folders = ['common', loader] + compat.split(',').collect { "compat/${it.trim()}" } + (example ? ['example'] : [])
     java.srcDirs = folders.collect { rootProject.file("src/$it/java") }
     resources.srcDirs = folders.collect { rootProject.file("src/$it/resources") }
 }
@@ -29,7 +42,8 @@ def mixinsIn = { String folder ->
 tasks.named('processResources', ProcessResources) {
     def values = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version, mod_license: mod_license, mod_authors: mod_authors,
                   mod_description: mod_description, minecraft_version: minecraft_version, java_version: java_version, mixin_java: findProperty('mixin_java') ?: java_version,
-                  loader_version: loader_version,
+                  loader_version: loader_version, oascore_version: oascore_version, fabric_version: findProperty('fabric_version') ?: '',
+                  mixin_plugin: loader == 'fabric' ? '  "plugin": "oas.dreyka.oascore.boot.GatedMixinPlugin",\n' : '',
                   mixins: mixinsIn(''), client_mixins: mixinsIn('client')]
     inputs.properties values
     filesMatching(['fabric.mod.json', 'META-INF/*.toml', '*.mixins.json']) { expand values }

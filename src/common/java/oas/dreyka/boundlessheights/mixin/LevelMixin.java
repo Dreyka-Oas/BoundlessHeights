@@ -1,5 +1,6 @@
 package oas.dreyka.boundlessheights.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -8,6 +9,7 @@ import oas.dreyka.boundlessheights.compat.Game;
 import oas.dreyka.boundlessheights.cube.CubicLevel;
 import oas.dreyka.boundlessheights.cube.LevelCubes;
 import oas.dreyka.boundlessheights.cube.WidePos;
+import oas.dreyka.boundlessheights.planet.PlaceRain;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -58,6 +60,12 @@ public abstract class LevelMixin implements CubicLevel, LevelReader {
     @ModifyConstant(method = "isOutsideSpawnableHeight", constant = {@Constant(intValue = 20000000), @Constant(intValue = -20000000)})
     private static int boundlessheights$spawnableLimit(int limit) {
         return Integer.signum(limit) * WidePos.LIMIT;
+    }
+
+    /** The weather of the planet where the block is. */
+    @ModifyExpressionValue(method = Game.RAIN_CHECK, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;isRaining()Z"))
+    private boolean boundlessheights$rainOfPlace(boolean raining, BlockPos pos) {
+        return PlaceRain.falls((Level) (Object) this, pos, raining);
     }
 
     /** Same as the game's own, without its edge at 30 million blocks. */

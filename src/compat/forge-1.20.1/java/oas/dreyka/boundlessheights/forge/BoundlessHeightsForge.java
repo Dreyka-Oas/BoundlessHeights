@@ -14,6 +14,7 @@ import oas.dreyka.boundlessheights.BoundlessHeights;
 import oas.dreyka.boundlessheights.client.ClientMessages;
 import oas.dreyka.boundlessheights.client.ClientReceiver;
 import oas.dreyka.boundlessheights.compat.Game;
+import oas.dreyka.boundlessheights.config.Settings;
 import oas.dreyka.boundlessheights.net.Message;
 import oas.dreyka.boundlessheights.net.MessageKind;
 import oas.dreyka.boundlessheights.net.Network;
@@ -27,6 +28,7 @@ public final class BoundlessHeightsForge {
         Game.id("main"), () -> PROTOCOL, NetworkRegistry.acceptMissingOr(PROTOCOL), PROTOCOL::equals);
 
     public BoundlessHeightsForge() {
+        Settings.register();
         CHANNEL.messageBuilder(LoginHello.class, 0, NetworkDirection.LOGIN_TO_CLIENT)
             .encoder((message, output) -> { }).decoder(input -> new LoginHello())
             .markAsLoginPacket().noResponse()

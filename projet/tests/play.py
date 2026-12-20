@@ -3,6 +3,7 @@
 usage: play.py [--only <scene>,<scene>...] <cell> <folder for the pictures> [other mods...]      cell = loader-version, for example fabric-26.4.1
 Leaves the game running, locked. Exit code 1 when a check or the log of the game fails.
 """
+import json
 import pathlib
 import re
 import sys
@@ -26,7 +27,13 @@ class Play(Game):
 
     def rule(self, value, *names):
         """The names of the rules changed over the versions: all are tried, the game refuses the wrong ones."""
-        self.say(*(f"gamerule {name} {value}" for name in names))
+        for _ in range(4):
+            mark = len(self.text())
+            self.type(*(f"gamerule {name} {value}" for name in names))
+            self.answered("{}", 20)
+            if re.search(rf"CHAT\] .*(?:{'|'.join(names)}).*{value}(?!.*<--)", self.text()[mark:]):
+                return
+        self.failed.append(f"rule {names[0]}")
 
 
 def plants(game):
@@ -105,14 +112,14 @@ def edge(game):
         game.holds(f"land is there at {y}", f"positioned {x} {y} {z} if loaded ~ ~ ~", 60)
         game.say(f"fill {x} {y} {z} {x + 16} {y + 6} {z + 16} minecraft:air", f"fill {x} {y} {z} {x + 16} {y} {z + 16} minecraft:stone",
                  f"setblock {x + 12} {y + 1} {z + 12} minecraft:glowstone", "gamemode survival @s",
-                 f"tp @s {x + 8}.5 {y + 1} {z + 4}.5 0 60", "clear @s", "item replace entity @s hotbar.0 with minecraft:gold_block")
+                 f"tp @s {x + 8}.5 {y + 1} {z + 4.5} 0 60", "clear @s", "item replace entity @s hotbar.0 with minecraft:gold_block")
         time.sleep(2)
-        game.holds(f"the player stands at {y}", f"positioned {x + 8}.5 {y + 1} {z + 4}.5 if entity @s[distance=..0.7]", 5)
+        game.holds(f"the player stands at {y}", f"positioned {x + 8}.5 {y + 1} {z + 4.5} if entity @s[distance=..0.7]", 5)
         mcweb("key", "Digit1")
         time.sleep(0.5)
         mcweb("click", "--button", 2)
         game.holds(f"a block placed by hand at {y}", f"if block {x + 8} {y + 1} {z + 5} minecraft:gold_block", 5)
-        game.say(f"summon minecraft:cow {x + 4}.5 {y + 4} {z + 10}.5 {{Tags:[\"edge\"]}}")
+        game.say(f"summon minecraft:cow {x + 4}.5 {y + 4} {z + 10.5} {{Tags:[\"edge\"]}}")
         time.sleep(3)
         game.holds(f"a cow stands at {y}", f"if entity @e[tag=edge,x={x},dx=16,z={z},dz=16,y={y},dy=2]", 10)
         game.say("gamemode spectator @s", f"tp @s {x + 8} {y + 5} {z - 3} 0 35")
@@ -121,17 +128,74 @@ def edge(game):
         game.say("kill @e[tag=edge]")
 
 
+def planets(game):
+    """Needs the jar with the test planets: weather, ground and falls of each, and a map drawn on one of them."""
+    game.say("gamemode spectator @s", "weather clear", "tp @s 50400 2150 -40 0 40")
+    game.holds("the moon is there", "if block 50400 2120 0 minecraft:gravel", 60)
+    time.sleep(6)
+    mcweb("shot", client.PICTURES / "moon.png")
+    game.say("gamemode survival @s", "effect clear @s", "tp @s 50400.5 2136 0.5 0 30")
+    game.holds("a player lands unhurt on the moon", "if entity @s[y=2120,dy=2,nbt={Health:20.0f}]", 30)
+    mcweb("shot", client.PICTURES / "moon-ground.png")
+    game.say("gamemode spectator @s", "tp @s 50400 160 770 0 35")
+    game.holds("the snowy planet is there", "if block 50400 140 800 minecraft:snow_block", 60)
+    game.holds("snow piles up there under a clear sky", "unless blocks 50396 141 796 50404 141 804 50396 170 796 all", 240)
+    mcweb("shot", client.PICTURES / "snowball.png")
+    game.say("tp @s 49900 160 8 -90 35")
+    time.sleep(8)
+    mcweb("shot", client.PICTURES / "edge-of-home.png")
+
+
+def astres(game):
+    """The sun and the moon every world has."""
+    game.say("gamemode spectator @s", "tp @s 60000 2540 -60 0 30")
+    game.holds("the real moon is there", "if block 60000 2000 0 minecraft:stone", 60)
+    time.sleep(8)
+    mcweb("shot", client.PICTURES / "real-moon.png")
+    game.say("gamemode survival @s", "effect clear @s", "tp @s 60000.5 2515 0.5 0 20")
+    time.sleep(6)
+    game.holds("a player stands unhurt on the moon", "if entity @s[y=2480,dy=34,nbt={Health:20.0f,OnGround:1b}]", 30)
+    mcweb("shot", client.PICTURES / "real-moon-ground.png")
+    game.say("gamemode spectator @s", "tp @s -60000 3590 -200 0 25")
+    game.holds("the sun is there", "positioned -60000 3590 -200 if entity @s[distance=..2] if block -60000 2000 -200 minecraft:netherrack", 60)
+    time.sleep(8)
+    mcweb("shot", client.PICTURES / "sun.png")
+    game.say("gamemode creative @s", "tp @s -60000 3530 0", "summon minecraft:cow -60003 3530 3 {Tags:[\"hot\"],NoGravity:1b}", "summon minecraft:blaze -60006 3530 3 {Tags:[\"fireproof\"],NoAI:1b}")
+    game.holds("the sun burns a cow", "unless entity @e[tag=hot]", 40)
+    game.holds("but not a blaze, nor a creative player", "if entity @e[tag=fireproof] if entity @s[nbt={Health:20.0f}]", 5)
+    game.say("kill @e[tag=fireproof]")
+
+
+def set_width(blocks):
+    """The size of the planet is chosen when a world is created: writes the setting in the folder of the running game."""
+    slot = re.search(r"slot(\d+)", json.loads(mcweb("status"))["log"])
+    for marker in (pathlib.Path.home() / ".local/share/mcweb/instances").glob("*/.mcweb-slot"):
+        if marker.read_text() == (slot[1] if slot else "0"):
+            file = marker.parent / "config/oas/boundlessheights/boundlessheights.json"
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(json.dumps({"homeWidth": blocks}))
+
+
 if __name__ == "__main__":
-    scenes = {scene.__name__: scene for scene in (plants, monsters, falls, hands, liquids, edge)}
+    scenes = {scene.__name__: scene for scene in (plants, monsters, falls, hands, liquids, edge, planets, astres)}
     if sys.argv[1] == "--only":
         scenes = {name: scenes[name] for name in sys.argv[2].split(",")}
         del sys.argv[1:3]
     client.PICTURES = pathlib.Path(sys.argv[2])
     client.PICTURES.mkdir(parents=True, exist_ok=True)
-    game = Play(sys.argv[1], sys.argv[3:])
+    far = scenes.pop("edge", None)
+    game = Play(sys.argv[1], sys.argv[3:], "build/example" if "planets" in scenes else "build/jars")
     game.start("--new")
     for scene in scenes.values():
         scene(game)
+    if far:
+        set_width(0)
+        game.alarms()
+        game.leave()
+        mcweb("stop")
+        game.start("--new")
+        far(game)
+        set_width(100_000)
     game.alarms()
     print(f"{'FAIL' if game.failed else 'OK'}   {sys.argv[1]}: {', '.join(game.failed) or 'all'}")
     sys.exit(bool(game.failed))

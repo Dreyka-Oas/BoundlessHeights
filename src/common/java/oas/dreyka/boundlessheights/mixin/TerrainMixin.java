@@ -21,7 +21,7 @@ public abstract class TerrainMixin {
 
     @Inject(method = "<init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ProtoChunk;Lnet/minecraft/world/level/chunk/LevelChunk$PostLoadProcessor;)V", at = @At("TAIL"))
     private void boundlessheights$openFloor(ServerLevel level, ProtoChunk generated, LevelChunk.PostLoadProcessor postLoad, CallbackInfo info) {
-        BlockState rock = CubicLevel.of(level).floor();
+        BlockState rock = CubicLevel.of(level).ground().home().rock();
         LevelChunkSection lowest = ((LevelChunk) (Object) this).getSections()[0];
         if (rock == null || !Settings.openBedrock() || !lowest.maybeHas(state -> state.is(Blocks.BEDROCK))) {
             return;

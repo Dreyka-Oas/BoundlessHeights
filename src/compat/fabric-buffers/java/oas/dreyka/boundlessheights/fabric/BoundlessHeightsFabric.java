@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import oas.dreyka.boundlessheights.compat.Game;
+import oas.dreyka.boundlessheights.config.Settings;
 import oas.dreyka.boundlessheights.net.HelloMessage;
 import oas.dreyka.boundlessheights.net.Network;
 
@@ -17,6 +18,7 @@ public final class BoundlessHeightsFabric implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Settings.register();
         Network.setSender((player, message) -> {
             FriendlyByteBuf output = PacketByteBufs.create();
             message.write(output);

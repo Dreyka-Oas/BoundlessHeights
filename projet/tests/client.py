@@ -13,6 +13,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 NOISE = re.compile(r"realms|credential|authlib|MinecraftClientHttp|profile|narrator|yggdrasil|session|Signature|telemetry|GL ERROR|@ Render|65547|user properties|verify authentication|wrapInCompletionException|key missing: DragonFight", re.I)
 ALARM = re.compile(r"/ERROR\]|/FATAL\]|Exception|InvalidInjection|Mixin apply .*failed", re.I)
+REFUSED = re.compile(r"CHAT\].*<--\s?\[")
 
 BUILD = [
     "gamerule sendCommandFeedback true", "gamemode spectator @s",
@@ -58,9 +59,9 @@ def wait_for_room(threads, seconds=900):
 
 
 class Game:
-    def __init__(self, cell, others):
+    def __init__(self, cell, others, jars="build/jars"):
         self.loader, self.version = cell.split("-", 1)
-        jar = next((ROOT / "build/jars").glob(f"boundlessheights-{cell}-*.jar"))
+        jar = next((ROOT / jars).glob(f"boundlessheights-{cell}-*.jar"))
         self.mods = [str(jar), *others]
         self.failed = []
 
@@ -80,6 +81,15 @@ class Game:
         return self.log.read_text(errors="replace")
 
     def say(self, *commands):
+        """Keys repeat or get lost when the machine is busy: a batch with a command the game did not understand is typed again."""
+        for _ in range(3):
+            mark = len(self.text())
+            self.type(*commands)
+            self.answered("{}", 20)
+            if not REFUSED.search(self.text()[mark:]):
+                return
+
+    def type(self, *commands):
         for command in commands:
             mcweb("key", "KeyT")
             time.sleep(0.35)
@@ -91,7 +101,7 @@ class Game:
     def answered(self, command, seconds):
         """Runs "say" through a command; true once the server has answered, so everything typed before it is done."""
         mark = f"mark-{time.monotonic_ns()}"
-        self.say(command.replace("{}", f"say {mark}"))
+        self.type(command.replace("{}", f"say {mark}"))
         limit = time.monotonic() + seconds
         while time.monotonic() < limit:
             if re.search(rf"\] {mark}", self.text()):
@@ -100,17 +110,19 @@ class Game:
         return False
 
     def leave(self):
-        """Save and quit, the last button of the pause menu: closing the game from outside would lose the last scene."""
+        """Save and quit, at the end of the pause menu: closing the game from outside would lose the last scene."""
         mark = len(self.text())
-        mcweb("key", "Escape")
-        time.sleep(0.7)
-        mcweb("key", "ShiftLeft", "Tab")
-        mcweb("key", "Enter")
-        limit = time.monotonic() + 60
-        while time.monotonic() < limit:
-            if "All dimensions are saved" in self.text()[mark:]:
-                return
-            time.sleep(0.2)
+        for tabs in (2, 1, 2, 1):  # the OAS button may come after it; a wrong screen is left by the next Escape
+            mcweb("key", "Escape")
+            time.sleep(1)
+            for _ in range(tabs):
+                mcweb("key", "ShiftLeft", "Tab")
+            mcweb("key", "Enter")
+            limit = time.monotonic() + 20
+            while time.monotonic() < limit:
+                if "All dimensions are saved" in self.text()[mark:]:
+                    return
+                time.sleep(0.2)
         mcweb("shot", PICTURES / "leave.png")
         print("FAIL leave: the world was not closed", flush=True)
         self.failed.append("leave")

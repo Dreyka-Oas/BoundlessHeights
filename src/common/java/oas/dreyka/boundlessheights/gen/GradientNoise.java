@@ -1,18 +1,18 @@
 package oas.dreyka.boundlessheights.gen;
 
 /** Smooth 3D noise between about -1 and 1. Holds no state after construction, so every thread may share it. */
-final class GradientNoise {
+public final class GradientNoise {
     private static final int[][] GRADIENTS = {
         {1, 1, 0}, {-1, 1, 0}, {1, -1, 0}, {-1, -1, 0}, {1, 0, 1}, {-1, 0, 1}, {1, 0, -1}, {-1, 0, -1},
         {0, 1, 1}, {0, -1, 1}, {0, 1, -1}, {0, -1, -1}, {1, 1, 0}, {0, -1, 1}, {-1, 1, 0}, {0, -1, -1}};
 
     private final long seed;
 
-    GradientNoise(long seed) {
+    public GradientNoise(long seed) {
         this.seed = seed;
     }
 
-    double at(double x, double y, double z) {
+    public double at(double x, double y, double z) {
         int x0 = (int) Math.floor(x);
         int y0 = (int) Math.floor(y);
         int z0 = (int) Math.floor(z);
@@ -37,7 +37,7 @@ final class GradientNoise {
     }
 
     /** Turns a seed and a position into well spread bits, the same for every run. */
-    static long mixSeed(long seed, int x, int y, int z) {
+    public static long mixSeed(long seed, int x, int y, int z) {
         long h = seed ^ x * 0x9E3779B97F4A7C15L ^ y * 0xC2B2AE3D27D4EB4FL ^ z * 0x165667B19E3779F9L;
         h = (h ^ h >>> 30) * 0xBF58476D1CE4E5B9L;
         h = (h ^ h >>> 27) * 0x94D049BB133111EBL;

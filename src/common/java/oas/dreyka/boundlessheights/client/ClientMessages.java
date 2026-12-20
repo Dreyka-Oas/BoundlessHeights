@@ -8,7 +8,7 @@ import oas.dreyka.boundlessheights.cube.CubicLevel;
 import oas.dreyka.boundlessheights.cube.WidePos;
 import oas.dreyka.boundlessheights.net.ColumnMessage;
 import oas.dreyka.boundlessheights.net.CubeMessage;
-import oas.dreyka.boundlessheights.net.FloorMessage;
+import oas.dreyka.boundlessheights.net.HomeMessage;
 import oas.dreyka.boundlessheights.net.ForgetMessage;
 import oas.dreyka.boundlessheights.net.LightMessage;
 import oas.dreyka.boundlessheights.net.Message;
@@ -52,7 +52,7 @@ public final class ClientMessages {
     }
 
     public static void listen(Receivers receivers) {
-        receivers.on(FloorMessage.KIND, ClientCubes::onFloor);
+        receivers.on(HomeMessage.KIND, ClientCubes::onHome);
         receivers.on(ColumnMessage.KIND, ClientCubes::onColumn);
         receivers.on(CubeMessage.KIND, ClientCubes::onCube);
         receivers.on(LightMessage.KIND, ClientCubes::onLight);

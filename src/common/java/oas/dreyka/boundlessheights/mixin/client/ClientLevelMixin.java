@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** A chunk that leaves the game of a player takes its cubes with it. */
 @Mixin(ClientLevel.class)
 public abstract class ClientLevelMixin {
     @Inject(method = "unload", at = @At("HEAD"))

@@ -22,8 +22,8 @@ public abstract class ChunkSkyLightSourcesMixin implements WideSky {
         boundlessheights$column = column;
     }
 
-    @Unique
-    private int[] boundlessheights$edges() {
+    @Override
+    public int[] boundlessheights$edges() {
         CubeColumn column = boundlessheights$column;
         return column == null ? null : column.sky();
     }

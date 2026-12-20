@@ -9,6 +9,7 @@ import net.neoforged.neoforge.network.registration.HandlerThread;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import oas.dreyka.boundlessheights.BoundlessHeights;
 import oas.dreyka.boundlessheights.client.ClientReceiver;
+import oas.dreyka.boundlessheights.config.Settings;
 import oas.dreyka.boundlessheights.net.HelloMessage;
 import oas.dreyka.boundlessheights.net.Message;
 import oas.dreyka.boundlessheights.net.MessageKind;
@@ -21,6 +22,7 @@ public final class BoundlessHeightsNeoForge {
     private static final String PROTOCOL = "1";
 
     public BoundlessHeightsNeoForge(IEventBus modBus) {
+        Settings.register();
         modBus.addListener(BoundlessHeightsNeoForge::declareMessages);
         modBus.addListener(BoundlessHeightsNeoForge::greet);
         Network.setSender((player, message) -> PacketDistributor.sendToPlayer(player, new MessagePayload<>(message)));

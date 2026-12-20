@@ -2,6 +2,7 @@ package oas.dreyka.boundlessheights.mixin;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -10,11 +11,13 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import oas.dreyka.boundlessheights.cube.ChunkPlace;
 import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
 import oas.dreyka.boundlessheights.cube.CubicChunk;
 import oas.dreyka.boundlessheights.cube.CubicLevel;
 import oas.dreyka.boundlessheights.cube.LevelCubes;
+import oas.dreyka.boundlessheights.server.ServerCubes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -71,7 +74,7 @@ public abstract class LevelChunkMixin extends ChunkAccess implements CubicChunk 
     @Override
     public boolean isYSpaceEmpty(int fromY, int toY) {
         return super.isYSpaceEmpty(fromY, toY)
-            && !((boundlessheights$isCube(fromY) || boundlessheights$isCube(toY)) && (CubicLevel.of(level).floor() != null || !boundlessheights$column().isEmpty()));
+            && !((boundlessheights$isCube(fromY) || boundlessheights$isCube(toY)) && (CubicLevel.of(level).ground().hasGround(ChunkPlace.x(getPos()), ChunkPlace.z(getPos())) || !boundlessheights$column().isEmpty()));
     }
 
     @Redirect(method = "getBlockState", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;defaultBlockState()Lnet/minecraft/world/level/block/state/BlockState;"))
@@ -118,5 +121,11 @@ public abstract class LevelChunkMixin extends ChunkAccess implements CubicChunk 
         if (boundlessheights$column != null) {
             boundlessheights$column.clear();
         }
+    }
+
+    /** Last step of loading a chunk on a server. */
+    @Inject(method = "registerTickContainerInLevel", at = @At("TAIL"))
+    private void boundlessheights$loaded(ServerLevel world, CallbackInfo info) {
+        ((ServerCubes) CubicLevel.of(world)).onLoaded((LevelChunk) (Object) this);
     }
 }

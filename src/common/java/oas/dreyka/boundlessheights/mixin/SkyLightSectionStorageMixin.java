@@ -3,11 +3,13 @@ package oas.dreyka.boundlessheights.mixin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.chunk.DataLayer;
+import net.minecraft.world.level.chunk.LightChunk;
 import net.minecraft.world.level.lighting.DataLayerStorageMap;
 import net.minecraft.world.level.lighting.LayerLightSectionStorage;
 import net.minecraft.world.level.lighting.SkyLightSectionStorage;
 import oas.dreyka.boundlessheights.light.ColumnLayers;
 import oas.dreyka.boundlessheights.light.SkyStorage;
+import oas.dreyka.boundlessheights.light.WideSky;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
@@ -59,16 +61,21 @@ public abstract class SkyLightSectionStorageMixin extends LayerLightSectionStora
         DataLayerStorageMap sections = updating ? updatingSectionData : visibleSectionData;
         SkyDataLayerStorageMapAccessor heights = (SkyDataLayerStorageMapAccessor) (Object) sections;
         int top = heights.boundlessheights$tops().get(zeroNode);
-        if (top == heights.boundlessheights$lowest() || sectionY >= top) {
-            return updating && !lightOnInSection(sectionNode) ? 0 : 15;
-        }
-        DataLayer layer = sections.getLayer(sectionNode);
+        boolean above = top == heights.boundlessheights$lowest() || sectionY >= top;
+        DataLayer layer = above ? null : sections.getLayer(sectionNode);
         if (layer == null) {
+            int[] edges = boundlessheights$edges(zeroNode);
+            int edge = edges == null ? Integer.MIN_VALUE : edges[(BlockPos.getX(blockNode) & 15) + (BlockPos.getZ(blockNode) & 15) * 16];
+            boolean open = BlockPos.getY(blockNode) >= edge;
+            if (above || edges != null && open) {
+                return open && !(updating && !lightOnInSection(sectionNode)) ? 15 : 0;
+            }
             blockNode = BlockPos.getFlatIndex(blockNode);
             while (layer == null) {
                 sectionY = boundlessheights$layers.above(zeroNode, sectionY);
-                if (sectionY >= top) {
-                    return 15;
+                // Nothing stored up to the open sky, or something not loaded in between: a planet, a roof.
+                if (sectionY >= top || edges != null && SectionPos.sectionToBlockCoord(sectionY) >= edge) {
+                    return edges == null ? 15 : 0;
                 }
                 layer = sections.getLayer(SectionPos.asLong(SectionPos.x(sectionNode), sectionY, SectionPos.z(sectionNode)));
             }
@@ -120,12 +127,48 @@ public abstract class SkyLightSectionStorageMixin extends LayerLightSectionStora
         }
         long zeroNode = SectionPos.getZeroNode(sectionNode);
         int sectionY = SectionPos.y(sectionNode);
-        while ((sectionY = boundlessheights$layers.above(zeroNode, sectionY)) != ColumnLayers.NONE_ABOVE) {
-            DataLayer above = getDataLayer(SectionPos.asLong(SectionPos.x(sectionNode), sectionY, SectionPos.z(sectionNode)), true);
-            if (above != null) {
-                return repeatFirstLayer(above);
+        DataLayer above = null;
+        while (above == null && (sectionY = boundlessheights$layers.above(zeroNode, sectionY)) != ColumnLayers.NONE_ABOVE) {
+            above = getDataLayer(SectionPos.asLong(SectionPos.x(sectionNode), sectionY, SectionPos.z(sectionNode)), true);
+        }
+        if (above == null && !lightOnInSection(sectionNode)) {
+            return new DataLayer();
+        }
+        int[] edges = boundlessheights$edges(zeroNode);
+        if (edges == null) {
+            return above == null ? new DataLayer(15) : repeatFirstLayer(above);
+        }
+        return boundlessheights$layerUnder(edges, SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode)), above, SectionPos.sectionToBlockCoord(sectionY));
+    }
+
+    /** Light of a section nobody lit yet: full over the edge of the open sky, under it what comes from the next layer above. */
+    @Unique
+    private static DataLayer boundlessheights$layerUnder(int[] edges, int bottom, DataLayer above, int aboveBottom) {
+        int highest = Integer.MIN_VALUE;
+        for (int edge : edges) {
+            highest = Math.max(highest, edge);
+        }
+        if (highest <= bottom) {
+            return new DataLayer(15);
+        }
+        DataLayer layer = new DataLayer();
+        for (int index = 0; index < 256; index++) {
+            int x = index & 15;
+            int z = index >> 4;
+            int under = above == null || aboveBottom >= edges[index] ? 0 : above.get(x, 0, z);
+            for (int y = 0; y < 16; y++) {
+                int level = bottom + y >= edges[index] ? 15 : under;
+                if (level > 0) {
+                    layer.set(x, y, z, level);
+                }
             }
         }
-        return lightOnInSection(sectionNode) ? new DataLayer(15) : new DataLayer();
+        return layer;
+    }
+
+    @Unique
+    private int[] boundlessheights$edges(long zeroNode) {
+        LightChunk chunk = chunkSource.getChunkForLighting(SectionPos.x(zeroNode), SectionPos.z(zeroNode));
+        return chunk == null ? null : ((WideSky) chunk.getSkyLightSources()).boundlessheights$edges();
     }
 }

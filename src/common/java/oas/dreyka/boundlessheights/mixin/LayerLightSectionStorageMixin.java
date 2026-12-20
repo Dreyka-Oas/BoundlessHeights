@@ -6,6 +6,7 @@ import oas.dreyka.boundlessheights.light.LightStorage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
+/** Lets the light of the cubes read and write the game's own light layers. */
 @Mixin(LayerLightSectionStorage.class)
 public abstract class LayerLightSectionStorageMixin implements LightStorage {
     @Shadow

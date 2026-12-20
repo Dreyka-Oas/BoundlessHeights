@@ -6,7 +6,6 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.Collection;
 import java.util.Map;
 import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -14,6 +13,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import oas.dreyka.boundlessheights.light.WideSky;
+import oas.dreyka.boundlessheights.planet.WorldGround;
 
 /**
  * The cubes stacked above and below the normal sections of one chunk.
@@ -103,9 +103,9 @@ public final class CubeColumn {
         return section != null ? section : world.create(this, sectionY).section();
     }
 
+    /** What stands for a whole section that is not loaded: the rock of a planet, or air. */
     public BlockState stateOfMissing(int sectionY) {
-        BlockState floor = world.floor();
-        return floor != null && sectionY < world.minSection() ? floor : Blocks.AIR.defaultBlockState();
+        return world.ground().missing(ChunkPlace.x(chunk.getPos()), sectionY, ChunkPlace.z(chunk.getPos()));
     }
 
     public BlockState state(int x, int y, int z) {
@@ -133,7 +133,7 @@ public final class CubeColumn {
 
     /** Highest section under this one that may hold blocks, or the given fallback when there is none. */
     public int nextSectionBelow(int sectionY, int fallback) {
-        int best = fallback;
+        int best = Math.max(fallback, world.ground().nextBelow(ChunkPlace.x(chunk.getPos()), sectionY, ChunkPlace.z(chunk.getPos())));
         if (sectionY > world.maxSection()) {
             best = Math.max(best, world.maxSection());
         }
@@ -169,10 +169,11 @@ public final class CubeColumn {
         if (sky != null) {
             return;
         }
+        int rock = world.ground().nextBelow(ChunkPlace.x(chunk.getPos()), Integer.MAX_VALUE, ChunkPlace.z(chunk.getPos()));
+        int lowest = rock == WorldGround.NOTHING ? Integer.MIN_VALUE : SectionPos.sectionToBlockCoord(rock + 1);
         int[] edges = new int[256];
         for (int i = 0; i < 256; i++) {
-            int edge = chunk.getSkyLightSources().getLowestSourceY(i & 15, i >> 4);
-            edges[i] = edge == Integer.MIN_VALUE && world.floor() != null ? SectionPos.sectionToBlockCoord(world.minSection()) : edge;
+            edges[i] = Math.max(lowest, chunk.getSkyLightSources().getLowestSourceY(i & 15, i >> 4));
         }
         for (Map.Entry<Heightmap.Types, Heightmap> entry : chunk.getHeightmaps()) {
             int[] heights = new int[256];

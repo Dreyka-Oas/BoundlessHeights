@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerConfigurationConnectionEvents
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.FriendlyByteBuf;
+import oas.dreyka.boundlessheights.config.Settings;
 import oas.dreyka.boundlessheights.net.HelloMessage;
 import oas.dreyka.boundlessheights.net.Message;
 import oas.dreyka.boundlessheights.net.MessageKind;
@@ -16,6 +17,7 @@ import oas.dreyka.boundlessheights.net.Network;
 public final class BoundlessHeightsFabric implements ModInitializer {
     @Override
     public void onInitialize() {
+        Settings.register();
         declare(Registries.beforeGame(), HelloMessage.KIND);
         MessageKind.inGame().forEach(kind -> declare(Registries.inGame(), kind));
         Network.setSender((player, message) -> ServerPlayNetworking.send(player, new MessagePayload<>(message)));

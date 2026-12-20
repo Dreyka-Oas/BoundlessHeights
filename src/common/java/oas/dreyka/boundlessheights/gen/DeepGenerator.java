@@ -66,11 +66,12 @@ public final class DeepGenerator {
         BlockState[] blocks = new BlockState[4096];
         Arrays.fill(blocks, rocks.rock());
         for (DeepRocks.Vein patch : rocks.patches()) {
-            place(blocks, patch, random, Math.cbrt(patch.size() * 0.24));
+            place(blocks, patch, patch.tries(), random, Math.cbrt(patch.size() * 0.24));
         }
+        double richness = Settings.oreAmount();
         if (Settings.deepOres()) {
             for (DeepRocks.Vein ore : rocks.ores()) {
-                place(blocks, ore, random, Math.cbrt(ore.size() * 0.36));
+                place(blocks, ore, ore.tries() * richness, random, Math.cbrt(ore.size() * 0.36));
             }
         }
         if (Settings.deepCaves()) {
@@ -89,8 +90,8 @@ public final class DeepGenerator {
     }
 
     /** Veins are stretched balls that stay inside their cube, so a cube never needs its neighbours. */
-    private void place(BlockState[] blocks, DeepRocks.Vein vein, SplittableRandom random, double radius) {
-        int tries = (int) vein.tries() + (random.nextDouble() < vein.tries() % 1 ? 1 : 0);
+    private void place(BlockState[] blocks, DeepRocks.Vein vein, double wanted, SplittableRandom random, double radius) {
+        int tries = (int) wanted + (random.nextDouble() < wanted % 1 ? 1 : 0);
         for (int i = 0; i < tries; i++) {
             double stretchX = 0.7 + random.nextDouble() * 0.7;
             double stretchY = 0.7 + random.nextDouble() * 0.7;
@@ -134,6 +135,8 @@ public final class DeepGenerator {
                 }
             }
         }
+        double tunnel = TUNNEL_RADIUS * Settings.caveSize();
+        double cavernLimit = rocks.caveWidth() / Settings.caveSize();
         for (int i = 0; i < 4096; i++) {
             int x = i & 15;
             int z = i >> 4 & 15;
@@ -142,7 +145,7 @@ public final class DeepGenerator {
             double b = blend(tunnelB, x, y, z);
             int heightInLevel = Math.floorMod(originY + y, rocks.lavaPeriod());
             double narrowing = Math.max(0, 9 - (rocks.lavaPeriod() - heightInLevel)) * 0.05;
-            if (a * a + b * b < TUNNEL_RADIUS * TUNNEL_RADIUS || blend(cavern, x, y, z) > rocks.caveWidth() + narrowing) {
+            if (a * a + b * b < tunnel * tunnel || blend(cavern, x, y, z) > cavernLimit + narrowing) {
                 blocks[i] = hollow(blocks[i], heightInLevel);
             }
         }
@@ -151,7 +154,7 @@ public final class DeepGenerator {
     /** Lava fills the bottom of each level; one layer of rock under it keeps it from pouring into the next one. */
     private BlockState hollow(BlockState block, int heightInLevel) {
         if (heightInLevel < rocks.lavaDepth()) {
-            return Blocks.LAVA.defaultBlockState();
+            return (Settings.deepLava() ? Blocks.LAVA : Blocks.AIR).defaultBlockState();
         }
         return heightInLevel == rocks.lavaPeriod() - 1 ? block : Blocks.AIR.defaultBlockState();
     }

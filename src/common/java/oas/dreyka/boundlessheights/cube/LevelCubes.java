@@ -3,9 +3,9 @@ package oas.dreyka.boundlessheights.cube;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import oas.dreyka.boundlessheights.compat.Game;
+import oas.dreyka.boundlessheights.planet.WorldGround;
 
 /**
  * What one world knows about its cubes. This base version is a world without cubes, as on a server without the mod;
@@ -17,13 +17,14 @@ public class LevelCubes {
     private final int maxSection;
     private final Thread owner = Thread.currentThread();
     private final LevelChunkSection nothing;
-    private volatile BlockState floor;
+    private final WorldGround ground;
 
     public LevelCubes(Level level) {
         this.level = level;
         this.minSection = Game.minY(level) >> 4;
         this.nothing = Game.emptySection(level);
         this.maxSection = Game.minY(level) + level.getHeight() - 1 >> 4;
+        this.ground = new WorldGround(level, minSection);
     }
 
     public Level level() {
@@ -43,6 +44,11 @@ public class LevelCubes {
         return maxSection;
     }
 
+    /** Last block height of the normal range. */
+    public int maxY() {
+        return SectionPos.sectionToBlockCoord(maxSection, 15);
+    }
+
     public boolean isOutside(int sectionY) {
         return sectionY < minSection || sectionY > maxSection;
     }
@@ -51,13 +57,9 @@ public class LevelCubes {
         return isOutside(SectionPos.blockToSectionCoord(y));
     }
 
-    /** Block filling the ground that is not loaded yet under the normal range, or null where there is only void. */
-    public BlockState floor() {
-        return floor;
-    }
-
-    public void setFloor(BlockState state) {
-        floor = state;
+    /** Where there is ground nobody visited yet: the world's own planet and those of other mods. */
+    public WorldGround ground() {
+        return ground;
     }
 
     public boolean isOwnThread() {

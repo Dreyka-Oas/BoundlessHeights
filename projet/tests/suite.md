@@ -1,0 +1,42 @@
+# Test suite
+
+Every test runs on a jar from `build/jars`, or from `build/example` (`./gradlew build -Pexample`) when planets are
+needed. A bug found later becomes a new check here. Results go in `results.md`.
+
+| Script | What it starts |
+|---|---|
+| `server.py [cell...]` | A dedicated server: builds, restarts, checks again |
+| `server.py --planets [cell...]` | The same with the two test planets, then an old world |
+| `settings.py [cell...]` | A dedicated server per set of settings |
+| `client.py <cell> <pictures> [mods...]` | The game: builds, leaves the world, opens it again |
+| `play.py [--only <scene>,...] <cell> <pictures> [mods...]` | The game: survival scenes |
+| `speed.py <cell> <pictures> [--without]` | The game: time per tick, with or without the mod |
+| `MixinCheck.java` | Nothing: reads the jar and checks that each mixin finds its target |
+
+`cell` is `<loader>-<minecraft>`, for example `neoforge-1.21.1`; none = all 26. One game or server at a time.
+
+| N° | Feature | Run | Expected | How it is checked |
+|---|---|---|---|---|
+| 1 | No ceiling, no floor | `server.py` | Blocks stay from -999,999,000 to 999,999,000 in the three dimensions | `execute if block`, before and after a restart |
+| 2 | Past the last block | `server.py` | Refused with a message, no crash | answer of `setblock` at 1,000,000,100 |
+| 3 | Saving | `server.py` | Chest, lamp, changed rock still there after unloading and after a restart | `data get`, `if block` |
+| 4 | Redstone, pistons, water, falling sand across cubes | `server.py`, `play.py liquids` | As at normal heights | `if block` |
+| 5 | Light | `server.py` | 15 above a roof, 14 beside a lamp, 0 to 1 in the dark, at any depth | light condition |
+| 6 | Far corner, 990 million blocks on X and Z | `server.py`, `play.py edge` | Stand, walk, build, light, water | commands and mouse |
+| 7 | Home planet | `server.py --planets` | Ground up to the four edges and the bottom, nothing past them, water stops | `fill ... replace`, `if block` |
+| 8 | Old worlds | `server.py --planets` | Never cut | ground at 50,000 without the size file |
+| 9 | Planets of other mods | `server.py --planets`, `play.py planets` | Blocks, climate, gravity, snow of each | commands, pictures |
+| 10 | Shade of a planet not loaded | `server.py --planets` | 0 right under it and far under it, 15 beside it | light condition |
+| 11 | Plants, monsters, falls, the void | `play.py` | Same as at normal heights | commands |
+| 12 | Breaking and placing by hand | `play.py hands` | Works at 5,000 and -700 | mouse, `if block` |
+| 13 | Picture | `client.py` | High, deep, across the old ceiling, at 60,000 | pictures read one by one, before and after reopening |
+| 14 | Settings untouched | `settings.py` | File and explanation written, every default has its effect | file, `fill ... replace` |
+| 15 | Settings changed | `settings.py` | Width, bedrock, ores, caves, ground follow | the same |
+| 16 | Settings wrong or unreadable | `settings.py` | Repaired or put aside, the server starts | file, `backup` folder |
+| 17 | Settings screen | by hand in mcweb: `/oas boundlessheights` | Names in French and English, a change reaches the file | picture, file |
+| 18 | Player without the mod | by hand: a plain game joins the server | Turned away with a sentence they can read | picture |
+| 19 | Several players | by hand: `mcweb play ... --join` | Each sees what the other builds far up and far down | pictures |
+| 20 | Sun and Moon | `server.py`, `play.py astres` | Ground, craters, core and underside there; the Sun burns a cow, not a blaze nor a creative player; landing on the Moon does not hurt | `if block`, `data get`, pictures |
+| 21 | Earth, Sun and Moon removed, moved, resized | `settings.py` | A new world is empty, the Moon is at its new place and size | `fill ... replace`, `if block` |
+| 22 | Cave size, lava, amount of ores, time kept loaded | `settings.py` | Ground follows each of them | `fill ... replace` |
+| 23 | Opened without the mod | `server.py --planets` | The world loads and normal heights are whole | log, `if block` |
