@@ -20,13 +20,11 @@
   "mixins": ["boundlessheights.mixins.json"],
   "jars": [{ "file": "META-INF/jars/oascore-fabric-${minecraft_version}-${oascore_version}.jar" }],
   "depends": {
-    "fabricloader": ">=0.15.0",
+    "fabricloader": ">=${loader_minimum}",
     "minecraft": "${minecraft_version}",
+    "java": ">=${java_version}",
+    "fabric-api": "*",
     "oascore": ">=${oascore_version}"
-  },
-  "recommends": {
-    "fabric-api": ">=${fabric_version}",
-    "java": ">=${java_version}"
   },
   "breaks": {
     "sodium": "*",

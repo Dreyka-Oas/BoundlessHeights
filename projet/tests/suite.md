@@ -13,6 +13,8 @@ needed. A bug found later becomes a new check here. Results go in `results.md`.
 | `together.py <cell> <pictures>` | A dedicated server and two games: several players, no mod on one side |
 | `crowd.py [--without] [players...]` | A dedicated server (Fabric 1.21.1) with 1, 10, 50 and 100 simulated players: time per tick, memory, network |
 | `speed.py <cell> <pictures> [--without]` | The game: time per tick, with or without the mod |
+| `jars.py [cell...]` | Nothing: reads each jar, its metadata, its texts and the OasCore inside |
+| `oldest.py [cell...]` | A dedicated server on the oldest Fabric loader accepted, then without Fabric API |
 | `MixinCheck.java` | Nothing: reads the jar and checks that each mixin finds its target |
 
 `cell` is `<loader>-<minecraft>`, for example `neoforge-1.21.1`; none = all 26. One game or server at a time.
@@ -47,3 +49,6 @@ needed. A bug found later becomes a new check here. Results go in `results.md`.
 | 26 | A crowd | `crowd.py`, `crowd.py --without` | Each player gets its own cubes and nobody else's; they die, visit the Nether, leave and come back where they were; under 50 ms per tick | `tick query`, `if block`, what each connection receives |
 | 27 | Lithium, C2ME | `OTHER_MODS="<jars>" server.py <cell>` | The whole server suite passes beside them | log, `if block` |
 | 28 | Sodium, Embeddium, Rubidium | game started by hand with one of them | Refused at start with a sentence that names the mod | log |
+| 29 | Complete jars | `jars.py` | Icon, licence, OasCore, texts in both languages, right needs | the jar itself |
+| 30 | Oldest Fabric loader | `oldest.py` | The server starts | log |
+| 31 | Fabric API missing | `oldest.py` | Refused at start with a sentence that names Fabric API | log |
