@@ -20,6 +20,8 @@ public final class WidePos {
     public static final int LIMIT = 1_000_000_000;
     public static final int SECTION_LIMIT = LIMIT >> 4;
 
+    private static final long BLOCK_MASK = (1L << Zones.SHIFT) - 1;
+    private static final int BLOCK_ZONE_SHIFT = 3 * Zones.SHIFT;
     private static final int SECTION_BITS = Zones.SHIFT - 4;
     private static final int SECTION_MASK = (1 << SECTION_BITS) - 1;
     private static final int SECTION_ZONE_SHIFT = 3 * SECTION_BITS;
@@ -30,19 +32,20 @@ public final class WidePos {
     }
 
     public static long pack(int x, int y, int z) {
-        return (long) Zones.number(x >> 16, y >> 16, z >> 16) << 48 | (x & 0xFFFFL) << 32 | (z & 0xFFFFL) << 16 | y & 0xFFFFL;
+        return (long) Zones.number(x >> Zones.SHIFT, y >> Zones.SHIFT, z >> Zones.SHIFT) << BLOCK_ZONE_SHIFT
+            | (x & BLOCK_MASK) << 2 * Zones.SHIFT | (z & BLOCK_MASK) << Zones.SHIFT | y & BLOCK_MASK;
     }
 
     public static int x(long packed) {
-        return Zones.x((int) (packed >>> 48)) << 16 | (int) (packed >>> 32) & 0xFFFF;
+        return Zones.x((int) (packed >>> BLOCK_ZONE_SHIFT)) << Zones.SHIFT | (int) (packed >>> 2 * Zones.SHIFT & BLOCK_MASK);
     }
 
     public static int y(long packed) {
-        return Zones.y((int) (packed >>> 48)) << 16 | (int) packed & 0xFFFF;
+        return Zones.y((int) (packed >>> BLOCK_ZONE_SHIFT)) << Zones.SHIFT | (int) (packed & BLOCK_MASK);
     }
 
     public static int z(long packed) {
-        return Zones.z((int) (packed >>> 48)) << 16 | (int) (packed >>> 16) & 0xFFFF;
+        return Zones.z((int) (packed >>> BLOCK_ZONE_SHIFT)) << Zones.SHIFT | (int) (packed >>> Zones.SHIFT & BLOCK_MASK);
     }
 
     public static long packSection(int x, int y, int z) {
@@ -64,7 +67,7 @@ public final class WidePos {
 
     /** Section holding a block: both use the same zones, so nothing has to be looked up. */
     public static long sectionOf(long block) {
-        return block >>> 48 << SECTION_ZONE_SHIFT
+        return block >>> BLOCK_ZONE_SHIFT << SECTION_ZONE_SHIFT
             | (block >>> 36 & SECTION_MASK) << 2 * SECTION_BITS
             | (block >>> 20 & SECTION_MASK) << SECTION_BITS
             | block >>> 4 & SECTION_MASK;

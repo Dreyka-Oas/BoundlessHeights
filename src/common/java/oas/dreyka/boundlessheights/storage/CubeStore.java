@@ -25,6 +25,11 @@ public final class CubeStore implements AutoCloseable {
     private static final String CUBES = "cubes";
     /** Ending of the game's own region files. */
     private static final String REGION = ".mca";
+    private static final int HEIGHT_FOLDER_BITS = 2;
+    private static final int CUBE_REGION_BITS = 4;
+    private static final int CUBE_REGION_MASK = (1 << CUBE_REGION_BITS) - 1;
+    private static final int CHUNK_REGION_BITS = 5;
+    private static final int CHUNKS_PER_FILE_SIDE = 1 << CHUNK_REGION_BITS;
 
     private final Path folder;
     private final RegionFiles cubes;
@@ -105,15 +110,16 @@ public final class CubeStore implements AutoCloseable {
     }
 
     private Path cubeFile(int x, int y, int z) {
-        return folder.resolve("y." + (y >> 2)).resolve("r." + (x >> 4) + "." + (z >> 4) + REGION);
+        return folder.resolve("y." + (y >> HEIGHT_FOLDER_BITS)).resolve("r." + (x >> CUBE_REGION_BITS) + "." + (z >> CUBE_REGION_BITS) + REGION);
     }
 
     private Path listFile(ChunkPos chunk) {
-        return folder.resolve("columns").resolve("r." + (ChunkPlace.x(chunk) >> 5) + "." + (ChunkPlace.z(chunk) >> 5) + REGION);
+        return folder.resolve("columns").resolve("r." + (ChunkPlace.x(chunk) >> CHUNK_REGION_BITS) + "." + (ChunkPlace.z(chunk) >> CHUNK_REGION_BITS) + REGION);
     }
 
     /** The game stores 32 x 32 chunks per file; two bits of the height take the place of the fifth bit of x and z. */
     private static ChunkPos place(int x, int y, int z) {
-        return new ChunkPos((x >> 4) * 32 + (x & 15 | (y & 1) << 4), (z >> 4) * 32 + (z & 15 | (y >> 1 & 1) << 4));
+        return new ChunkPos((x >> CUBE_REGION_BITS) * CHUNKS_PER_FILE_SIDE + (x & CUBE_REGION_MASK | (y & 1) << CUBE_REGION_BITS),
+            (z >> CUBE_REGION_BITS) * CHUNKS_PER_FILE_SIDE + (z & CUBE_REGION_MASK | (y >> 1 & 1) << CUBE_REGION_BITS));
     }
 }

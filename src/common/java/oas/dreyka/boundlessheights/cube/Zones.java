@@ -14,6 +14,7 @@ public final class Zones {
     /** Blocks per side of a zone, as a power of two. */
     static final int SHIFT = 16;
 
+    private static final long SIDE_MASK = (1L << SHIFT) - 1;
     private static final int NEAR = 4096;
     /** The last numbers are left out: the game uses the largest and the smallest long as "nothing". */
     private static final int LAST = 0x7FFE;
@@ -39,7 +40,7 @@ public final class Zones {
         if (((x + 8 | y + 8 | z + 8) & ~15) == 0) {
             return (x & 15) << 8 | (z & 15) << 4 | y & 15;
         }
-        long place = (x & 0xFFFFL) << 32 | (z & 0xFFFFL) << 16 | y & 0xFFFFL;
+        long place = (x & SIDE_MASK) << 2 * SHIFT | (z & SIDE_MASK) << SHIFT | y & SIDE_MASK;
         int slot = (x * 31 + z) * 31 + y & CACHE_MASK;
         Zone recent = RECENT[slot];
         if (recent == null || recent.place != place) {

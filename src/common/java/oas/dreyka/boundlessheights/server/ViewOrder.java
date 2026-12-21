@@ -4,6 +4,11 @@ import java.util.Arrays;
 
 /** Offsets of all the cubes around a player, nearest first. One list is shared by every player with the same distances. */
 final class ViewOrder {
+    private static final int DISTANCE_SHIFT = 32;
+    private static final int AXIS_BITS = 10;
+    private static final int AXIS_MASK = (1 << AXIS_BITS) - 1;
+    private static final int OFFSET = 1 << AXIS_BITS - 1;
+
     private static ViewOrder last;
 
     final int horizontal;
@@ -18,7 +23,8 @@ final class ViewOrder {
         for (int y = -vertical; y <= vertical; y++) {
             for (int z = -horizontal; z <= horizontal; z++) {
                 for (int x = -horizontal; x <= horizontal; x++) {
-                    order[count++] = (long) (x * x + y * y + z * z) << 32 | (x + 512) << 20 | (y + 512) << 10 | z + 512;
+                    order[count++] = (long) (x * x + y * y + z * z) << DISTANCE_SHIFT
+                        | (x + OFFSET) << 2 * AXIS_BITS | (y + OFFSET) << AXIS_BITS | z + OFFSET;
                 }
             }
         }
@@ -41,14 +47,14 @@ final class ViewOrder {
     }
 
     int x(int index) {
-        return (offsets[index] >> 20 & 1023) - 512;
+        return (offsets[index] >> 2 * AXIS_BITS & AXIS_MASK) - OFFSET;
     }
 
     int y(int index) {
-        return (offsets[index] >> 10 & 1023) - 512;
+        return (offsets[index] >> AXIS_BITS & AXIS_MASK) - OFFSET;
     }
 
     int z(int index) {
-        return (offsets[index] & 1023) - 512;
+        return (offsets[index] & AXIS_MASK) - OFFSET;
     }
 }
