@@ -17,6 +17,7 @@ import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
 import oas.dreyka.boundlessheights.storage.ColumnIndex;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 /** Adds the list of cubes to the chunk file, and leaves out of it what the cubes save themselves. */
@@ -34,21 +35,26 @@ public abstract class ChunkSerializerMixin {
 
     @ModifyReturnValue(method = "write", at = @At("RETURN"))
     private static CompoundTag boundlessheights$writeIndex(CompoundTag tag, ServerLevel level, ChunkAccess chunk) {
-        if (chunk instanceof LevelChunk full) {
-            CubeColumn column = CubeColumn.of(full);
-            CompoundTag index = ColumnIndex.write(column);
-            if (index != null) {
-                tag.put(ColumnIndex.KEY, index);
-            }
-            if (!column.isEmpty()) {
-                for (String ticks : new String[] {"block_ticks", "fluid_ticks"}) {
-                    if (tag.get(ticks) instanceof ListTag list) {
-                        list.removeIf(tick -> column.world().isOutsideBlock(((CompoundTag) tick).getInt("y")));
-                    }
-                }
-            }
+        if (!(chunk instanceof LevelChunk full)) {
+            return tag;
+        }
+        CubeColumn column = CubeColumn.of(full);
+        CompoundTag index = ColumnIndex.write(column);
+        if (index != null) {
+            tag.put(ColumnIndex.KEY, index);
+        }
+        if (!column.isEmpty()) {
+            boundlessheights$leaveTicksOut(tag, "block_ticks", column);
+            boundlessheights$leaveTicksOut(tag, "fluid_ticks", column);
         }
         return tag;
+    }
+
+    @Unique
+    private static void boundlessheights$leaveTicksOut(CompoundTag tag, String name, CubeColumn column) {
+        if (tag.get(name) instanceof ListTag ticks) {
+            ticks.removeIf(tick -> column.world().isOutsideBlock(((CompoundTag) tick).getInt("y")));
+        }
     }
 
     @ModifyReturnValue(method = "read", at = @At("RETURN"))

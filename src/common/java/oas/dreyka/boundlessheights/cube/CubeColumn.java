@@ -192,6 +192,15 @@ public final class CubeColumn {
         return stored;
     }
 
+    /** The lowest of the stored cubes and of the given height. */
+    public int lowestStored(int sectionY) {
+        int lowest = sectionY;
+        for (int y : stored) {
+            lowest = Math.min(lowest, y);
+        }
+        return lowest;
+    }
+
     public void addStored(int sectionY) {
         if (stored.add(sectionY)) {
             listed = false;

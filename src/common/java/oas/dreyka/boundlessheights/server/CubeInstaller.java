@@ -12,9 +12,10 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import oas.dreyka.boundlessheights.compat.Game;
 import oas.dreyka.boundlessheights.cube.ChunkPlace;
-import oas.dreyka.boundlessheights.cube.ColumnScan;
 import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
+import oas.dreyka.boundlessheights.cube.HeightScan;
+import oas.dreyka.boundlessheights.cube.SkyScan;
 import oas.dreyka.boundlessheights.light.CubeArrivals;
 import oas.dreyka.boundlessheights.planet.WorldGround;
 import oas.dreyka.boundlessheights.storage.CubeData;
@@ -63,7 +64,8 @@ final class CubeInstaller {
         column.put(cube);
         active.put(ChunkPlace.key(chunk), column);
         SectionPos pos = SectionPos.of(chunk, cube.y());
-        IntList changedSky = ColumnScan.include(column, cube);
+        IntList changedSky = SkyScan.include(column, cube);
+        HeightScan.include(column, cube);
         if (!changedSky.isEmpty()) {
             sender.heightsChanged(column);
         }

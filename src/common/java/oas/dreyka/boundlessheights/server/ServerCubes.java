@@ -278,11 +278,7 @@ public final class ServerCubes extends LevelCubes {
         for (int z = -1; z <= 1; z++) {
             for (int x = -1; x <= 1; x++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX + x, chunkZ + z);
-                if (chunk != null) {
-                    for (int y : CubeColumn.of(chunk).stored()) {
-                        lowest = Math.min(lowest, y);
-                    }
-                }
+                lowest = chunk == null ? lowest : CubeColumn.of(chunk).lowestStored(lowest);
             }
         }
         return SectionPos.sectionToBlockCoord(lowest);

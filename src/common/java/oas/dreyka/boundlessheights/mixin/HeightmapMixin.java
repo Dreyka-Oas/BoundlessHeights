@@ -6,8 +6,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 import oas.dreyka.boundlessheights.compat.Game;
-import oas.dreyka.boundlessheights.cube.ColumnScan;
 import oas.dreyka.boundlessheights.cube.CubicChunk;
+import oas.dreyka.boundlessheights.cube.HeightScan;
 import oas.dreyka.boundlessheights.cube.WideHeightmap;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -52,7 +52,7 @@ public abstract class HeightmapMixin implements WideHeightmap {
     private void boundlessheights$updateWide(int x, int y, int z, BlockState state, CallbackInfoReturnable<Boolean> info) {
         int[] heights = boundlessheights$wide;
         if (heights != null && chunk instanceof CubicChunk cubic) {
-            boolean changed = ColumnScan.updateHeight(cubic.boundlessheights$column(), this, x, y, z, state);
+            boolean changed = HeightScan.update(cubic.boundlessheights$column(), this, x, y, z, state);
             if (changed) {
                 int index = x + z * 16;
                 data.set(index, Math.max(0, Math.min(heights[index] - Game.minY(chunk), chunk.getHeight())));

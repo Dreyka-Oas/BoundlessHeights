@@ -9,6 +9,7 @@ import net.minecraft.world.level.lighting.DataLayerStorageMap;
 import net.minecraft.world.level.lighting.LayerLightSectionStorage;
 import net.minecraft.world.level.lighting.SkyLightSectionStorage;
 import oas.dreyka.boundlessheights.light.ColumnLayers;
+import oas.dreyka.boundlessheights.light.NewLayer;
 import oas.dreyka.boundlessheights.light.SkyStorage;
 import oas.dreyka.boundlessheights.light.WideSky;
 import org.spongepowered.asm.mixin.Mixin;
@@ -149,32 +150,7 @@ public abstract class SkyLightSectionStorageMixin extends LayerLightSectionStora
             return above == null ? new DataLayer(15) : repeatFirstLayer(above);
         }
         boundlessheights$made.add(sectionNode);
-        return boundlessheights$layerUnder(edges, SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode)), above, SectionPos.sectionToBlockCoord(sectionY));
-    }
-
-    /** Light of a section nobody lit yet: full over the edge of the open sky, under it what comes from the next layer above. */
-    @Unique
-    private static DataLayer boundlessheights$layerUnder(int[] edges, int bottom, DataLayer above, int aboveBottom) {
-        int highest = Integer.MIN_VALUE;
-        for (int edge : edges) {
-            highest = Math.max(highest, edge);
-        }
-        if (highest <= bottom) {
-            return new DataLayer(15);
-        }
-        DataLayer layer = new DataLayer();
-        for (int index = 0; index < 256; index++) {
-            int x = index & 15;
-            int z = index >> 4;
-            int under = above == null || aboveBottom >= edges[index] ? 0 : above.get(x, 0, z);
-            for (int y = 0; y < 16; y++) {
-                int level = bottom + y >= edges[index] ? 15 : under;
-                if (level > 0) {
-                    layer.set(x, y, z, level);
-                }
-            }
-        }
-        return layer;
+        return NewLayer.under(edges, SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode)), above, SectionPos.sectionToBlockCoord(sectionY));
     }
 
     @Unique

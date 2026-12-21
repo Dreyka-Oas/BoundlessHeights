@@ -11,6 +11,6 @@ public final class NormalRange {
     /** @param height what the height map says, cubes included */
     public static int highest(LevelChunk chunk, Heightmap.Types type, int x, int z, int height) {
         int top = CubeColumn.of(chunk).world().maxY();
-        return height <= top ? height : ColumnScan.highest(chunk, x, z, top, type.isOpaque());
+        return height <= top ? height : HeightScan.highest(chunk, x, z, top, type.isOpaque());
     }
 }

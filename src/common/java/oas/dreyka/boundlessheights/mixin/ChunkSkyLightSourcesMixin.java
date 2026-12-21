@@ -2,8 +2,8 @@ package oas.dreyka.boundlessheights.mixin;
 
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.lighting.ChunkSkyLightSources;
-import oas.dreyka.boundlessheights.cube.ColumnScan;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
+import oas.dreyka.boundlessheights.cube.SkyScan;
 import oas.dreyka.boundlessheights.light.WideSky;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -31,7 +31,7 @@ public abstract class ChunkSkyLightSourcesMixin implements WideSky {
     @Inject(method = "update", at = @At("HEAD"), cancellable = true)
     private void boundlessheights$updateWide(BlockGetter level, int x, int y, int z, CallbackInfoReturnable<Boolean> info) {
         if (boundlessheights$edges() != null) {
-            info.setReturnValue(ColumnScan.updateSky(boundlessheights$column, x, y, z));
+            info.setReturnValue(SkyScan.update(boundlessheights$column, x, y, z));
         }
     }
 

@@ -7,8 +7,8 @@ import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
-import oas.dreyka.boundlessheights.cube.ColumnScan;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
+import oas.dreyka.boundlessheights.cube.HeightScan;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -22,6 +22,6 @@ public abstract class MapItemMixin {
             return height;
         }
         BlockPos pos = new BlockPos(x, height, z);
-        return ColumnScan.highest(chunk, x, z, height, state -> state.getMapColor(chunk.getLevel(), pos) != MapColor.NONE);
+        return HeightScan.highest(chunk, x, z, height, state -> state.getMapColor(chunk.getLevel(), pos) != MapColor.NONE);
     }
 }
