@@ -21,6 +21,17 @@ public final class Moon extends RoundPlanet {
     private static final int CRATER_SIZES = 19;
     /** How far the raised rim of a crater goes, compared with the hollow. */
     private static final double RIM = 1.35;
+    /** Height of the rim top, as a share of the crater depth. */
+    private static final double RIM_HEIGHT = 0.25;
+    private static final int CRATER_SIZE_PER_DEPTH = 3;
+    /** The crater centre moves this far, at most, from the corner of its square. */
+    private static final int CRATER_SHIFT_MASK = 63;
+    private static final double PLAIN_WIDTH = 170;
+    private static final double PLAIN_LEVEL = 0.12;
+    private static final double HILL_WIDTH = 60;
+    private static final int HILL_HEIGHT = 4;
+    /** Each half of the moon reads the hill noise at its own height, so the two halves differ. */
+    private static final double HALF_NOISE_GAP = 10.5;
     private static final long SEED = 0x4D4F4F4EL;
 
     private static final BlockState ROCK = Blocks.STONE.defaultBlockState();
@@ -47,13 +58,13 @@ public final class Moon extends RoundPlanet {
         if (depth >= CRUST) {
             return ROCK;
         }
-        return plains.at(x / 170.0, y / 170.0, z / 170.0) > 0.12 ? PLAIN : HIGHLAND;
+        return plains.at(x / PLAIN_WIDTH, y / PLAIN_WIDTH, z / PLAIN_WIDTH) > PLAIN_LEVEL ? PLAIN : HIGHLAND;
     }
 
     @Override
     protected int relief(int x, int z, boolean upperHalf) {
         int side = upperHalf ? 0 : 1;
-        double height = 4 * hills.at(x / 60.0, side * 10.5, z / 60.0);
+        double height = HILL_HEIGHT * hills.at(x / HILL_WIDTH, side * HALF_NOISE_GAP, z / HILL_WIDTH);
         int squareX = Math.floorDiv(x, CRATER_SPACING);
         int squareZ = Math.floorDiv(z, CRATER_SPACING);
         for (int i = -1; i <= 1; i++) {
@@ -67,15 +78,15 @@ public final class Moon extends RoundPlanet {
     /** What the crater of a square adds at a place: a bowl, then a rim fading out. */
     private static double crater(int squareX, int squareZ, int side, int x, int z) {
         long luck = GradientNoise.mixSeed(SEED, squareX, side, squareZ);
-        int centerX = squareX * CRATER_SPACING + (int) (luck >>> 8 & 63);
-        int centerZ = squareZ * CRATER_SPACING + (int) (luck >>> 16 & 63);
+        int centerX = squareX * CRATER_SPACING + (int) (luck >>> 8 & CRATER_SHIFT_MASK);
+        int centerZ = squareZ * CRATER_SPACING + (int) (luck >>> 16 & CRATER_SHIFT_MASK);
         double size = SMALLEST_CRATER + (luck >>> 24 & 0xFF) % CRATER_SIZES;
         double distance = Math.hypot(x - centerX, z - centerZ) / size;
-        double depth = size / 3;
+        double depth = size / CRATER_SIZE_PER_DEPTH;
         if (distance >= RIM) {
             return 0;
         }
-        return distance < 1 ? depth * (1.25 * distance * distance - 1) : depth * 0.25 * (RIM - distance) / (RIM - 1);
+        return distance < 1 ? depth * ((1 + RIM_HEIGHT) * distance * distance - 1) : depth * RIM_HEIGHT * (RIM - distance) / (RIM - 1);
     }
 
     @Override

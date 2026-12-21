@@ -11,6 +11,18 @@ final class CaveCarver {
     private static final int STEP = 4;
     private static final int POINTS = 16 / STEP + 1;
     private static final double TUNNEL_RADIUS = 0.085;
+    private static final double CAVERN_WIDTH = 72;
+    private static final double CAVERN_HEIGHT = 44;
+    /** A finer noise roughens the cavern walls; its offset keeps it apart from the coarse one. */
+    private static final double WALL_WIDTH = 24;
+    private static final double WALL_HEIGHT = 18;
+    private static final double WALL_SHARE = 0.35;
+    private static final double WALL_OFFSET = 900;
+    private static final double TUNNEL_WIDTH = 46;
+    private static final double TUNNEL_HEIGHT = 34;
+    /** Caverns get narrower over the last layers of each level, so they do not cut its rock floor. */
+    private static final int NARROWING_LAYERS = 9;
+    private static final double NARROWING_PER_LAYER = 0.05;
 
     private final DeepRocks rocks;
     private final GradientNoise caverns;
@@ -37,9 +49,10 @@ final class CaveCarver {
                     double px = originX + x * STEP;
                     double py = originY + y * STEP;
                     double pz = originZ + z * STEP;
-                    cavern[i] = caverns.at(px / 72, py / 44, pz / 72) + 0.35 * caverns.at(px / 24 + 900, py / 18, pz / 24);
-                    tunnelA[i] = tunnelsA.at(px / 46, py / 34, pz / 46);
-                    tunnelB[i] = tunnelsB.at(px / 46, py / 34, pz / 46);
+                    cavern[i] = caverns.at(px / CAVERN_WIDTH, py / CAVERN_HEIGHT, pz / CAVERN_WIDTH)
+                        + WALL_SHARE * caverns.at(px / WALL_WIDTH + WALL_OFFSET, py / WALL_HEIGHT, pz / WALL_WIDTH);
+                    tunnelA[i] = tunnelsA.at(px / TUNNEL_WIDTH, py / TUNNEL_HEIGHT, pz / TUNNEL_WIDTH);
+                    tunnelB[i] = tunnelsB.at(px / TUNNEL_WIDTH, py / TUNNEL_HEIGHT, pz / TUNNEL_WIDTH);
                 }
             }
         }
@@ -52,7 +65,7 @@ final class CaveCarver {
             double a = blend(tunnelA, x, y, z);
             double b = blend(tunnelB, x, y, z);
             int heightInLevel = Math.floorMod(originY + y, rocks.lavaPeriod());
-            double narrowing = Math.max(0, 9 - (rocks.lavaPeriod() - heightInLevel)) * 0.05;
+            double narrowing = Math.max(0, NARROWING_LAYERS - (rocks.lavaPeriod() - heightInLevel)) * NARROWING_PER_LAYER;
             if (a * a + b * b < tunnel * tunnel || blend(cavern, x, y, z) > cavernLimit + narrowing) {
                 blocks[i] = hollow(blocks[i], heightInLevel);
             }

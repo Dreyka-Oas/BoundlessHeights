@@ -18,6 +18,12 @@ public final class Sun extends RoundPlanet {
     /** Only the skin glows: light from deeper down would cost time and show nowhere. */
     private static final int SKIN = 2;
     private static final long SEED = 0x53554EL;
+    private static final double COLOUR_WIDTH = 38;
+    private static final double SPOT_LEVEL = 0.38;
+    private static final double WAVE_WIDTH = 48;
+    /** Each half of the sun reads the wave noise at its own height, so the two halves differ. */
+    private static final double UPPER_WAVES = 0.5;
+    private static final double LOWER_WAVES = 10.5;
 
     private static final BlockState ROCK = Blocks.NETHERRACK.defaultBlockState();
     private static final BlockState BRIGHT = Blocks.OCHRE_FROGLIGHT.defaultBlockState();
@@ -44,13 +50,13 @@ public final class Sun extends RoundPlanet {
         if (depth >= SKIN) {
             return ROCK;
         }
-        double colour = colours.at(x / 38.0, y / 38.0, z / 38.0);
-        return colour > 0.38 ? SPOT : colour > 0 ? WARM : BRIGHT;
+        double colour = colours.at(x / COLOUR_WIDTH, y / COLOUR_WIDTH, z / COLOUR_WIDTH);
+        return colour > SPOT_LEVEL ? SPOT : colour > 0 ? WARM : BRIGHT;
     }
 
     @Override
     protected int relief(int x, int z, boolean upperHalf) {
-        return (int) Math.round(HIGHEST_RELIEF * waves.at(x / 48.0, upperHalf ? 0.5 : 10.5, z / 48.0));
+        return (int) Math.round(HIGHEST_RELIEF * waves.at(x / WAVE_WIDTH, upperHalf ? UPPER_WAVES : LOWER_WAVES, z / WAVE_WIDTH));
     }
 
     @Override

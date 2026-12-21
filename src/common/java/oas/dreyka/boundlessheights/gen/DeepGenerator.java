@@ -18,6 +18,10 @@ import oas.dreyka.boundlessheights.config.Settings;
  * changed is never written to disk: it comes back identical.
  */
 public final class DeepGenerator {
+    /** Turns a vein size in blocks into its radius cubed. */
+    private static final double PATCH_SPREAD = 0.24;
+    private static final double ORE_SPREAD = 0.36;
+
     private final DeepRocks rocks;
     private final long seed;
     private final CaveCarver caves;
@@ -56,12 +60,12 @@ public final class DeepGenerator {
         Arrays.fill(blocks, rocks.rock());
         VeinPlacer veins = new VeinPlacer(blocks, new SplittableRandom(GradientNoise.mixSeed(seed, sectionX, sectionY, sectionZ)));
         for (DeepRocks.Vein patch : rocks.patches()) {
-            veins.place(patch.block(), patch.tries(), Math.cbrt(patch.size() * 0.24));
+            veins.place(patch.block(), patch.tries(), Math.cbrt(patch.size() * PATCH_SPREAD));
         }
         double richness = Settings.oreAmount();
         if (Settings.deepOres()) {
             for (DeepRocks.Vein ore : rocks.ores()) {
-                veins.place(ore.block(), ore.tries() * richness, Math.cbrt(ore.size() * 0.36));
+                veins.place(ore.block(), ore.tries() * richness, Math.cbrt(ore.size() * ORE_SPREAD));
             }
         }
         if (Settings.deepCaves()) {

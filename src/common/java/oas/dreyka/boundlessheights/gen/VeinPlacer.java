@@ -7,6 +7,11 @@ import net.minecraft.world.level.block.state.BlockState;
 final class VeinPlacer {
     /** How far a stretched ball may go past its radius. */
     private static final double REACH = 2.1;
+    private static final double SHORTEST_STRETCH = 0.7;
+    private static final double STRETCH_RANGE = 0.7;
+    private static final double SMOOTHEST_EDGE = 0.75;
+    private static final double EDGE_ROUGHNESS = 0.5;
+    private static final int CUBE_SIDE = 16;
 
     private final BlockState[] blocks;
     private final SplittableRandom random;
@@ -32,12 +37,12 @@ final class VeinPlacer {
         private final BlockState block;
         private final double radius;
         private final int reach;
-        private final double stretchX = 0.7 + random.nextDouble() * 0.7;
-        private final double stretchY = 0.7 + random.nextDouble() * 0.7;
+        private final double stretchX = SHORTEST_STRETCH + random.nextDouble() * STRETCH_RANGE;
+        private final double stretchY = SHORTEST_STRETCH + random.nextDouble() * STRETCH_RANGE;
         private final double stretchZ = 1 / (stretchX * stretchY);
-        private final double centerX = random.nextDouble() * 16;
-        private final double centerY = random.nextDouble() * 16;
-        private final double centerZ = random.nextDouble() * 16;
+        private final double centerX = random.nextDouble() * CUBE_SIDE;
+        private final double centerY = random.nextDouble() * CUBE_SIDE;
+        private final double centerZ = random.nextDouble() * CUBE_SIDE;
 
         private Ball(BlockState block, double radius) {
             this.block = block;
@@ -60,14 +65,14 @@ final class VeinPlacer {
         }
 
         private int last(double center) {
-            return Math.min(15, (int) center + reach);
+            return Math.min(CUBE_SIDE - 1, (int) center + reach);
         }
 
         private void fillAt(int x, int y, int z) {
             double dx = (x + 0.5 - centerX) / stretchX;
             double dy = (y + 0.5 - centerY) / stretchY;
             double dz = (z + 0.5 - centerZ) / stretchZ;
-            double rough = 0.75 + random.nextDouble() * 0.5;
+            double rough = SMOOTHEST_EDGE + random.nextDouble() * EDGE_ROUGHNESS;
             if (dx * dx + dy * dy + dz * dz < radius * radius * rough) {
                 blocks[y << 8 | z << 4 | x] = block;
             }
