@@ -5,10 +5,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.shorts.ShortIterator;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
-import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -17,16 +14,10 @@ import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
-import oas.dreyka.boundlessheights.compat.Game;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
 import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
-import oas.dreyka.boundlessheights.cube.CubeContents;
-import oas.dreyka.boundlessheights.cube.WideHeightmap;
 import oas.dreyka.boundlessheights.net.ColumnMessage;
 import oas.dreyka.boundlessheights.net.CubeMessage;
 import oas.dreyka.boundlessheights.net.LayerBytes;
@@ -64,20 +55,8 @@ final class CubeSender {
 
     void sendHeights(ServerPlayer player, CubeColumn column) {
         if (column.sky() != null) {
-            Network.send(player, heightsOf(column));
+            Network.send(player, OutgoingMessages.heightsOf(column));
         }
-    }
-
-    private static ColumnMessage heightsOf(CubeColumn column) {
-        Map<Heightmap.Types, int[]> heights = new EnumMap<>(Heightmap.Types.class);
-        for (Map.Entry<Heightmap.Types, Heightmap> entry : column.chunk().getHeightmaps()) {
-            int[] wide = ((WideHeightmap) entry.getValue()).boundlessheights$wide();
-            if (wide != null && entry.getKey().sendToClient()) {
-                heights.put(entry.getKey(), wide.clone());
-            }
-        }
-        ChunkPos pos = column.chunk().getPos();
-        return new ColumnMessage(ChunkPlace.x(pos), ChunkPlace.z(pos), column.sky().clone(), heights);
     }
 
     /** Sends a cube with its light, or only the light when there are no blocks. Returns false when there was neither. */
@@ -86,7 +65,7 @@ final class CubeSender {
         LightSender.Light shown = light.show(pos);
         if (cube != null) {
             Network.send(player, new CubeMessage(pos.x(), sectionY, pos.z(), CubeMessage.bytesOf(cube.section()),
-                LayerBytes.copy(shown.sky()), LayerBytes.copy(shown.block()), entitiesOf(column.chunk(), sectionY)));
+                LayerBytes.copy(shown.sky()), LayerBytes.copy(shown.block()), OutgoingMessages.entitiesOf(column.chunk(), sectionY)));
             return true;
         }
         if (!shown.isMissing()) {
@@ -96,21 +75,11 @@ final class CubeSender {
         return false;
     }
 
-    private List<CubeMessage.Entity> entitiesOf(LevelChunk chunk, int sectionY) {
-        List<CubeMessage.Entity> entities = new ArrayList<>();
-        for (BlockPos pos : CubeContents.blockEntitiesIn(chunk, sectionY)) {
-            BlockEntity entity = chunk.getBlockEntities().get(pos);
-            int place = (pos.getY() & 15) << 8 | (pos.getZ() & 15) << 4 | pos.getX() & 15;
-            entities.add(new CubeMessage.Entity(place, entity.getType(), Game.shownData(entity)));
-        }
-        return entities;
-    }
-
     void sendChanges() {
         for (CubeColumn column : changedHeights) {
             List<ServerPlayer> players = column.sky() == null ? List.of() : viewers.knowingColumn(column.chunk().getPos());
             if (!players.isEmpty()) {
-                ColumnMessage heights = heightsOf(column);
+                ColumnMessage heights = OutgoingMessages.heightsOf(column);
                 players.forEach(player -> Network.send(player, heights));
             }
         }

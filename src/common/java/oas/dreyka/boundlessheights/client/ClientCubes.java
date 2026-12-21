@@ -1,15 +1,11 @@
 package oas.dreyka.boundlessheights.client;
 
-import java.util.Map;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.levelgen.Heightmap;
 import oas.dreyka.boundlessheights.compat.ClientGame;
 import oas.dreyka.boundlessheights.compat.Game;
 import oas.dreyka.boundlessheights.cube.ChunkPlace;
@@ -17,7 +13,6 @@ import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
 import oas.dreyka.boundlessheights.cube.CubeContents;
 import oas.dreyka.boundlessheights.cube.LevelCubes;
-import oas.dreyka.boundlessheights.cube.WideHeightmap;
 import oas.dreyka.boundlessheights.cube.WidePos;
 import oas.dreyka.boundlessheights.net.ColumnMessage;
 import oas.dreyka.boundlessheights.net.CubeMessage;
@@ -79,12 +74,7 @@ public final class ClientCubes extends LevelCubes {
         }
         column.widen();
         column.setSky(message.sky().clone());
-        for (Map.Entry<Heightmap.Types, Heightmap> entry : column.chunk().getHeightmaps()) {
-            int[] heights = message.heights().get(entry.getKey());
-            if (heights != null) {
-                ((WideHeightmap) entry.getValue()).boundlessheights$setWide(heights.clone());
-            }
-        }
+        ReceivedData.copyHeights(column, message);
     }
 
     public void onCube(CubeMessage message) {
@@ -100,23 +90,9 @@ public final class ClientCubes extends LevelCubes {
         Cube cube = new Cube(message.y(), section);
         cube.setLit();
         column.put(cube);
-        loadBlockEntities(column.chunk(), message);
+        ReceivedData.loadBlockEntities(level, column.chunk(), message);
         ClientGame.sectionChanged(client(), message.x(), message.y(), message.z(), section.hasOnlyAir());
         light.show(SectionPos.of(message.x(), message.y(), message.z()), message.sky(), message.light(), section.hasOnlyAir());
-    }
-
-    private void loadBlockEntities(LevelChunk chunk, CubeMessage message) {
-        if (message.entities().isEmpty()) {
-            return;
-        }
-        BlockPos origin = SectionPos.of(message.x(), message.y(), message.z()).origin();
-        for (CubeMessage.Entity sent : message.entities()) {
-            BlockPos pos = origin.offset(sent.place() & 15, sent.place() >> 8, sent.place() >> 4 & 15);
-            BlockEntity entity = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
-            if (entity != null && sent.data() != null && entity.getType() == sent.type()) {
-                Game.receiveData(entity, sent.data(), level);
-            }
-        }
     }
 
     public void onLight(LightMessage message) {
