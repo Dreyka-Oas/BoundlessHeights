@@ -85,8 +85,8 @@ public final class Mars extends RoundPlanet {
     private static final BlockState ROCK = Blocks.STONE.defaultBlockState();
 
     public Mars() {
-        // Name, center, radius, highest hill, blocks of air around it.
-        super("mymod:mars", 0, 3_000, 80_000, 400, 0, 64);
+        // Name, center and radius, highest hill, blocks of air around it.
+        super("mymod:mars", new Sphere(0, 3_000, 80_000, 400), 0, 64);
     }
 
     @Override
