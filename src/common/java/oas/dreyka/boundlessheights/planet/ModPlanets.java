@@ -14,6 +14,7 @@ import oas.dreyka.boundlessheights.api.PlanetSection;
 import oas.dreyka.boundlessheights.api.Planets;
 import oas.dreyka.boundlessheights.api.Surroundings;
 import oas.dreyka.boundlessheights.gen.GradientNoise;
+import oas.dreyka.boundlessheights.planet.sky.SkyPlan;
 
 /** The planets other mods put in one world, and its space around them, as the sky plan keeps them. Any thread. */
 final class ModPlanets {

@@ -8,9 +8,9 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import oas.dreyka.boundlessheights.client.ClientCubes;
 import oas.dreyka.boundlessheights.client.ClientMessages;
-import oas.dreyka.boundlessheights.net.HelloMessage;
-import oas.dreyka.boundlessheights.net.Message;
-import oas.dreyka.boundlessheights.net.MessageKind;
+import oas.dreyka.boundlessheights.net.message.HelloMessage;
+import oas.dreyka.boundlessheights.net.message.Message;
+import oas.dreyka.boundlessheights.net.message.MessageKind;
 import oas.dreyka.boundlessheights.net.MessagePayload;
 
 /** Fabric entry point of the client. */

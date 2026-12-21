@@ -7,9 +7,9 @@ import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.FriendlyByteBuf;
 import oas.dreyka.boundlessheights.config.Settings;
-import oas.dreyka.boundlessheights.net.HelloMessage;
-import oas.dreyka.boundlessheights.net.Message;
-import oas.dreyka.boundlessheights.net.MessageKind;
+import oas.dreyka.boundlessheights.net.message.HelloMessage;
+import oas.dreyka.boundlessheights.net.message.Message;
+import oas.dreyka.boundlessheights.net.message.MessageKind;
 import oas.dreyka.boundlessheights.net.MessagePayload;
 import oas.dreyka.boundlessheights.net.Network;
 

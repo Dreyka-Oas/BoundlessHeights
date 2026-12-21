@@ -3,7 +3,7 @@ package oas.dreyka.boundlessheights.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.world.entity.monster.EnderMan;
 import oas.dreyka.boundlessheights.compat.Names;
-import oas.dreyka.boundlessheights.cube.Heights;
+import oas.dreyka.boundlessheights.cube.height.Heights;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

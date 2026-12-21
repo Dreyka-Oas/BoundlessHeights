@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import oas.dreyka.boundlessheights.compat.Names;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
 import oas.dreyka.boundlessheights.cube.CubicLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

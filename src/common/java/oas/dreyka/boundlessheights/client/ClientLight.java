@@ -6,7 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.lighting.LevelLightEngine;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
 import oas.dreyka.boundlessheights.net.LayerBytes;
 
 /** Hands the light sent by the server to the light engine of the client, and takes it back. Client thread only. */

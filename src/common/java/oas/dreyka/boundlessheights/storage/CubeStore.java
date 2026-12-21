@@ -10,7 +10,7 @@ import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import oas.dreyka.boundlessheights.BoundlessHeights;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
 
 /**
  * Cubes on disk, in the game's own region file format. One file holds 16 x 4 x 16 cubes, the 1024 places of a region.

@@ -2,7 +2,7 @@ package oas.dreyka.boundlessheights.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.world.level.ChunkPos;
-import oas.dreyka.boundlessheights.cube.WidePos;
+import oas.dreyka.boundlessheights.cube.pos.WidePos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

@@ -2,7 +2,7 @@ package oas.dreyka.boundlessheights.mixin;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.util.RandomPos;
-import oas.dreyka.boundlessheights.cube.Heights;
+import oas.dreyka.boundlessheights.cube.height.Heights;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;

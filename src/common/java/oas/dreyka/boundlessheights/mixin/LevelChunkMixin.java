@@ -11,7 +11,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
 import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
 import oas.dreyka.boundlessheights.cube.CubicChunk;

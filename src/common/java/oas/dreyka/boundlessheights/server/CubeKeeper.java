@@ -7,7 +7,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
 import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
 import oas.dreyka.boundlessheights.cube.CubeContents;

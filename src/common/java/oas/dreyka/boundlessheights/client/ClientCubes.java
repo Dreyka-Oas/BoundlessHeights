@@ -8,17 +8,17 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import oas.dreyka.boundlessheights.compat.ClientGame;
 import oas.dreyka.boundlessheights.compat.Game;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
 import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
 import oas.dreyka.boundlessheights.cube.CubeContents;
 import oas.dreyka.boundlessheights.cube.LevelCubes;
-import oas.dreyka.boundlessheights.cube.WidePos;
-import oas.dreyka.boundlessheights.net.ColumnMessage;
-import oas.dreyka.boundlessheights.net.CubeMessage;
-import oas.dreyka.boundlessheights.net.ForgetMessage;
-import oas.dreyka.boundlessheights.net.HomeMessage;
-import oas.dreyka.boundlessheights.net.LightMessage;
+import oas.dreyka.boundlessheights.cube.pos.WidePos;
+import oas.dreyka.boundlessheights.net.message.ColumnMessage;
+import oas.dreyka.boundlessheights.net.message.CubeMessage;
+import oas.dreyka.boundlessheights.net.message.ForgetMessage;
+import oas.dreyka.boundlessheights.net.message.HomeMessage;
+import oas.dreyka.boundlessheights.net.message.LightMessage;
 
 /** The cubes the server has sent to this player. Client thread only. */
 public final class ClientCubes extends LevelCubes {

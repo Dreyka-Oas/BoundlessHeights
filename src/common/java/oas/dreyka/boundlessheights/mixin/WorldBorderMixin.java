@@ -1,7 +1,7 @@
 package oas.dreyka.boundlessheights.mixin;
 
 import net.minecraft.world.level.border.WorldBorder;
-import oas.dreyka.boundlessheights.cube.WidePos;
+import oas.dreyka.boundlessheights.cube.pos.WidePos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;

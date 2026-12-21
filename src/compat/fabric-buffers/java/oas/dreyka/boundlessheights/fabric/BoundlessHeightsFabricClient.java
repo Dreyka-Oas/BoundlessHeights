@@ -11,8 +11,8 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import oas.dreyka.boundlessheights.client.ClientCubes;
 import oas.dreyka.boundlessheights.client.ClientMessages;
 import oas.dreyka.boundlessheights.compat.Game;
-import oas.dreyka.boundlessheights.net.Message;
-import oas.dreyka.boundlessheights.net.MessageKind;
+import oas.dreyka.boundlessheights.net.message.Message;
+import oas.dreyka.boundlessheights.net.message.MessageKind;
 
 /** Fabric entry point of the client. */
 public final class BoundlessHeightsFabricClient implements ClientModInitializer, ClientMessages.Receivers {

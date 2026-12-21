@@ -3,6 +3,7 @@ package oas.dreyka.boundlessheights.net;
 import java.util.function.BiConsumer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import oas.dreyka.boundlessheights.net.message.Message;
 
 /** Sends the mod's messages; each loader says how at start. */
 public final class Network {

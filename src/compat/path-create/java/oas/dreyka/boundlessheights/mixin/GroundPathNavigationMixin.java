@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import oas.dreyka.boundlessheights.compat.Names;
-import oas.dreyka.boundlessheights.cube.Heights;
+import oas.dreyka.boundlessheights.cube.height.Heights;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

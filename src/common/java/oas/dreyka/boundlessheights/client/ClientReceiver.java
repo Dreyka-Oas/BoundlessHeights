@@ -4,8 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import oas.dreyka.boundlessheights.net.Message;
-import oas.dreyka.boundlessheights.net.MessageKind;
+import oas.dreyka.boundlessheights.net.message.Message;
+import oas.dreyka.boundlessheights.net.message.MessageKind;
 
 /** Where NeoForge and Forge bring the messages. Kept apart so that a dedicated server never loads a client class. */
 public final class ClientReceiver implements ClientMessages.Receivers {

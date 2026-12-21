@@ -11,13 +11,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import oas.dreyka.boundlessheights.compat.Game;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
 import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
-import oas.dreyka.boundlessheights.cube.HeightScan;
-import oas.dreyka.boundlessheights.cube.SkyScan;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
+import oas.dreyka.boundlessheights.cube.scan.HeightScan;
+import oas.dreyka.boundlessheights.cube.scan.SkyScan;
 import oas.dreyka.boundlessheights.light.CubeArrivals;
 import oas.dreyka.boundlessheights.planet.WorldGround;
+import oas.dreyka.boundlessheights.server.view.CubeSender;
 import oas.dreyka.boundlessheights.storage.CubeData;
 import oas.dreyka.boundlessheights.storage.CubeLoader;
 

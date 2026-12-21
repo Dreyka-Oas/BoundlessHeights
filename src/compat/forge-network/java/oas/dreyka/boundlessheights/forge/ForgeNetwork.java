@@ -8,9 +8,9 @@ import net.minecraftforge.network.SimpleChannel;
 import net.minecraftforge.network.config.SimpleConfigurationTask;
 import oas.dreyka.boundlessheights.client.ClientReceiver;
 import oas.dreyka.boundlessheights.compat.Game;
-import oas.dreyka.boundlessheights.net.HelloMessage;
-import oas.dreyka.boundlessheights.net.Message;
-import oas.dreyka.boundlessheights.net.MessageKind;
+import oas.dreyka.boundlessheights.net.message.HelloMessage;
+import oas.dreyka.boundlessheights.net.message.Message;
+import oas.dreyka.boundlessheights.net.message.MessageKind;
 import oas.dreyka.boundlessheights.net.Network;
 
 /** The messages of the mod over the channels of Forge. */

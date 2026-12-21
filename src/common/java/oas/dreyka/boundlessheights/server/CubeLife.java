@@ -12,10 +12,12 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.material.FluidState;
 import oas.dreyka.boundlessheights.compat.Game;
 import oas.dreyka.boundlessheights.config.Settings;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
 import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
 import oas.dreyka.boundlessheights.cube.LevelCubes;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
+import oas.dreyka.boundlessheights.server.view.PlayerView;
+import oas.dreyka.boundlessheights.server.view.Viewers;
 
 /** Lets what is in the cubes live: random ticks, and what waits because every player is too far above or below. */
 public final class CubeLife {

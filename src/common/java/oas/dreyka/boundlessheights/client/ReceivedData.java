@@ -9,9 +9,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import oas.dreyka.boundlessheights.compat.Game;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
-import oas.dreyka.boundlessheights.cube.WideHeightmap;
-import oas.dreyka.boundlessheights.net.ColumnMessage;
-import oas.dreyka.boundlessheights.net.CubeMessage;
+import oas.dreyka.boundlessheights.cube.scan.WideHeightmap;
+import oas.dreyka.boundlessheights.net.message.ColumnMessage;
+import oas.dreyka.boundlessheights.net.message.CubeMessage;
 
 /** Puts the heights and block entities the server sent into the client's chunks. */
 final class ReceivedData {

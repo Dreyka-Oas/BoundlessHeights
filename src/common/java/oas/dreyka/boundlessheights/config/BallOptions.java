@@ -1,6 +1,6 @@
 package oas.dreyka.boundlessheights.config;
 
-import oas.dreyka.boundlessheights.planet.SkyPlan;
+import oas.dreyka.boundlessheights.planet.sky.SkyPlan;
 import oas.dreyka.oascore.api.OptionGroup;
 import oas.dreyka.oascore.api.option.BoolOption;
 import oas.dreyka.oascore.api.option.IntOption;

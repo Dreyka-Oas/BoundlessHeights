@@ -15,8 +15,8 @@ import oas.dreyka.boundlessheights.client.ClientMessages;
 import oas.dreyka.boundlessheights.client.ClientReceiver;
 import oas.dreyka.boundlessheights.compat.Game;
 import oas.dreyka.boundlessheights.config.Settings;
-import oas.dreyka.boundlessheights.net.Message;
-import oas.dreyka.boundlessheights.net.MessageKind;
+import oas.dreyka.boundlessheights.net.message.Message;
+import oas.dreyka.boundlessheights.net.message.MessageKind;
 import oas.dreyka.boundlessheights.net.Network;
 
 /** Forge entry point: this version greets the clients while they log in. */

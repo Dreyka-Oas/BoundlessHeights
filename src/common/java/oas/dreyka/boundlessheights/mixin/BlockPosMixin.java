@@ -1,7 +1,7 @@
 package oas.dreyka.boundlessheights.mixin;
 
 import net.minecraft.core.BlockPos;
-import oas.dreyka.boundlessheights.cube.WidePos;
+import oas.dreyka.boundlessheights.cube.pos.WidePos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 

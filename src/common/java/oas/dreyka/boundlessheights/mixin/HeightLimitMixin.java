@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.pathfinder.FlyNodeEvaluator;
 import net.minecraft.world.level.portal.PortalShape;
 import oas.dreyka.boundlessheights.compat.Names;
-import oas.dreyka.boundlessheights.cube.Heights;
+import oas.dreyka.boundlessheights.cube.height.Heights;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

@@ -3,7 +3,7 @@ package oas.dreyka.boundlessheights.mixin;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import oas.dreyka.boundlessheights.planet.PlaceRain;
+import oas.dreyka.boundlessheights.planet.place.PlaceRain;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;

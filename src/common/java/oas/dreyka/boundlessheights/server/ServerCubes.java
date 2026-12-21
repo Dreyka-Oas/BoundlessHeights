@@ -10,10 +10,12 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import oas.dreyka.boundlessheights.config.Settings;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
 import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
 import oas.dreyka.boundlessheights.cube.LevelCubes;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
+import oas.dreyka.boundlessheights.server.view.CubeSender;
+import oas.dreyka.boundlessheights.server.view.Viewers;
 
 /**
  * Keeps the cubes of one world: puts them in place, ticks, saves and drops them.
@@ -48,7 +50,7 @@ public final class ServerCubes extends LevelCubes {
         return true;
     }
 
-    ServerLevel serverLevel() {
+    public ServerLevel serverLevel() {
         return level;
     }
 
@@ -105,7 +107,7 @@ public final class ServerCubes extends LevelCubes {
     }
 
     /** Starts loading a cube in the background. Returns false when there is nothing to load there. */
-    boolean request(CubeColumn column, int sectionY) {
+    public boolean request(CubeColumn column, int sectionY) {
         return opened.loader().request(column, sectionY);
     }
 
@@ -113,7 +115,7 @@ public final class ServerCubes extends LevelCubes {
         return life;
     }
 
-    CubeSender sender() {
+    public CubeSender sender() {
         return sender;
     }
 

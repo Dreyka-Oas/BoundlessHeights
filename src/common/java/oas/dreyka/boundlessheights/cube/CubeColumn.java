@@ -7,7 +7,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import oas.dreyka.boundlessheights.light.WideSky;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
+import oas.dreyka.boundlessheights.cube.scan.WideHeightmap;
+import oas.dreyka.boundlessheights.light.sky.WideSky;
 import oas.dreyka.boundlessheights.planet.WorldGround;
 
 /** The cubes stacked above and below the normal sections of one chunk. */

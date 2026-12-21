@@ -5,14 +5,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import oas.dreyka.boundlessheights.BoundlessHeights;
 import oas.dreyka.boundlessheights.cube.CubicLevel;
-import oas.dreyka.boundlessheights.cube.WidePos;
-import oas.dreyka.boundlessheights.net.ColumnMessage;
-import oas.dreyka.boundlessheights.net.CubeMessage;
-import oas.dreyka.boundlessheights.net.HomeMessage;
-import oas.dreyka.boundlessheights.net.ForgetMessage;
-import oas.dreyka.boundlessheights.net.LightMessage;
-import oas.dreyka.boundlessheights.net.Message;
-import oas.dreyka.boundlessheights.net.MessageKind;
+import oas.dreyka.boundlessheights.cube.pos.WidePos;
+import oas.dreyka.boundlessheights.net.message.ColumnMessage;
+import oas.dreyka.boundlessheights.net.message.CubeMessage;
+import oas.dreyka.boundlessheights.net.message.HomeMessage;
+import oas.dreyka.boundlessheights.net.message.ForgetMessage;
+import oas.dreyka.boundlessheights.net.message.LightMessage;
+import oas.dreyka.boundlessheights.net.message.Message;
+import oas.dreyka.boundlessheights.net.message.MessageKind;
 
 /** What the client does with the server's messages, the same for every loader. */
 public final class ClientMessages {

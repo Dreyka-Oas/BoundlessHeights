@@ -8,10 +8,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import oas.dreyka.boundlessheights.cube.CubicLevel;
-import oas.dreyka.boundlessheights.cube.WidePos;
-import oas.dreyka.boundlessheights.planet.Moon;
-import oas.dreyka.boundlessheights.planet.SkyPlan;
-import oas.dreyka.boundlessheights.planet.Sun;
+import oas.dreyka.boundlessheights.cube.pos.WidePos;
+import oas.dreyka.boundlessheights.planet.sky.Moon;
+import oas.dreyka.boundlessheights.planet.sky.SkyPlan;
+import oas.dreyka.boundlessheights.planet.sky.Sun;
 
 /**
  * Where other mods add their planets.

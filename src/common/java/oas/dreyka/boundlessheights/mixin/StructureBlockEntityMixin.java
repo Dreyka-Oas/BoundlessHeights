@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
 import oas.dreyka.boundlessheights.compat.Names;
-import oas.dreyka.boundlessheights.cube.Heights;
+import oas.dreyka.boundlessheights.cube.height.Heights;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

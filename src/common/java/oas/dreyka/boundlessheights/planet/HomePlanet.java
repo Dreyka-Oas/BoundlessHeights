@@ -2,7 +2,7 @@ package oas.dreyka.boundlessheights.planet;
 
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.state.BlockState;
-import oas.dreyka.boundlessheights.cube.WidePos;
+import oas.dreyka.boundlessheights.cube.pos.WidePos;
 
 /**
  * The planet the world itself is.

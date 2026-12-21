@@ -26,7 +26,7 @@ import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import oas.dreyka.boundlessheights.BoundlessHeights;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
 
 /** What Minecraft 26.1 and later calls differently from the others. */
 public final class Game {

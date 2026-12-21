@@ -3,7 +3,7 @@ package oas.dreyka.boundlessheights.light;
 import java.util.Arrays;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntPredicate;
-import oas.dreyka.boundlessheights.cube.SortedHeights;
+import oas.dreyka.boundlessheights.cube.height.SortedHeights;
 
 /**
  * Heights of the sections that hold sky light, per column, in order.

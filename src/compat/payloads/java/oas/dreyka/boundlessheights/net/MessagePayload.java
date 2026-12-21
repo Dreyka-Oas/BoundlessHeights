@@ -6,6 +6,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import oas.dreyka.boundlessheights.compat.Game;
+import oas.dreyka.boundlessheights.net.message.Message;
+import oas.dreyka.boundlessheights.net.message.MessageKind;
 
 /** A message wrapped the way the game sends those of mods. */
 public record MessagePayload<T extends Message>(T message) implements CustomPacketPayload {

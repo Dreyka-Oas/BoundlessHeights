@@ -3,11 +3,11 @@ package oas.dreyka.boundlessheights.net;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import oas.dreyka.boundlessheights.cube.WidePos;
+import oas.dreyka.boundlessheights.cube.pos.WidePos;
 
 /**
  * Positions as they travel between the server and the players. Packed positions mean nothing outside the running game
- * (see {@link oas.dreyka.boundlessheights.cube.Zones}), so each axis is sent as its own number, small ones being short.
+ * (see {@link oas.dreyka.boundlessheights.cube.pos.Zones}), so each axis is sent as its own number, small ones being short.
  * A server without the mod still gets and sends the game's own layout.
  */
 public final class WirePositions {

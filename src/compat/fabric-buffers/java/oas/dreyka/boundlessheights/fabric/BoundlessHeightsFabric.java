@@ -9,7 +9,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import oas.dreyka.boundlessheights.compat.Game;
 import oas.dreyka.boundlessheights.config.Settings;
-import oas.dreyka.boundlessheights.net.HelloMessage;
+import oas.dreyka.boundlessheights.net.message.HelloMessage;
 import oas.dreyka.boundlessheights.net.Network;
 
 /** Fabric entry point shared by the client and the dedicated server: greets the clients while they log in. */

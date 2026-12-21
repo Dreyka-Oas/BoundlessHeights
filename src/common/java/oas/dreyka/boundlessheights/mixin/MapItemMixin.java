@@ -8,7 +8,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
-import oas.dreyka.boundlessheights.cube.HeightScan;
+import oas.dreyka.boundlessheights.cube.scan.HeightScan;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

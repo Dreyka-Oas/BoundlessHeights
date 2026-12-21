@@ -6,7 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.world.level.levelgen.Heightmap;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
-import oas.dreyka.boundlessheights.cube.WideHeightmap;
+import oas.dreyka.boundlessheights.cube.scan.WideHeightmap;
 
 /**
  * The part of a column that must be known as soon as its chunk is loaded, before any cube is: which cubes exist, and

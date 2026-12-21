@@ -2,7 +2,7 @@ package oas.dreyka.boundlessheights.config;
 
 import oas.dreyka.boundlessheights.api.Planets;
 import oas.dreyka.boundlessheights.planet.HomePlanet;
-import oas.dreyka.boundlessheights.planet.SkyPlan;
+import oas.dreyka.boundlessheights.planet.sky.SkyPlan;
 import oas.dreyka.oascore.api.OasConfig;
 import oas.dreyka.oascore.api.OasOptions;
 import oas.dreyka.oascore.api.OptionGroup;

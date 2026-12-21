@@ -10,9 +10,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import oas.dreyka.boundlessheights.BoundlessHeights;
 import oas.dreyka.boundlessheights.client.ClientReceiver;
 import oas.dreyka.boundlessheights.config.Settings;
-import oas.dreyka.boundlessheights.net.HelloMessage;
-import oas.dreyka.boundlessheights.net.Message;
-import oas.dreyka.boundlessheights.net.MessageKind;
+import oas.dreyka.boundlessheights.net.message.HelloMessage;
+import oas.dreyka.boundlessheights.net.message.Message;
+import oas.dreyka.boundlessheights.net.message.MessageKind;
 import oas.dreyka.boundlessheights.net.MessagePayload;
 import oas.dreyka.boundlessheights.net.Network;
 

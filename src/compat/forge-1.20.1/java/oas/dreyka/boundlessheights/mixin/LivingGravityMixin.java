@@ -2,7 +2,7 @@ package oas.dreyka.boundlessheights.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.world.entity.LivingEntity;
-import oas.dreyka.boundlessheights.planet.Gravity;
+import oas.dreyka.boundlessheights.planet.place.Gravity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

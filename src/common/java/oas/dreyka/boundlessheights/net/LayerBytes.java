@@ -46,11 +46,11 @@ public final class LayerBytes {
         return new DataLayer(data);
     }
 
-    static void write(FriendlyByteBuf output, byte[] bytes) {
+    public static void write(FriendlyByteBuf output, byte[] bytes) {
         output.writeByteArray(bytes);
     }
 
-    static byte[] read(FriendlyByteBuf input) {
+    public static byte[] read(FriendlyByteBuf input) {
         return input.readByteArray(DataLayer.SIZE);
     }
 }

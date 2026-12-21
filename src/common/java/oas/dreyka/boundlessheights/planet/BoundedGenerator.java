@@ -2,7 +2,7 @@ package oas.dreyka.boundlessheights.planet;
 
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
 
 /** Added to the game's terrain generators: they learn where their planet ends. */
 public interface BoundedGenerator {

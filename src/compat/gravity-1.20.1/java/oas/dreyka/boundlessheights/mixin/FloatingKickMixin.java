@@ -2,7 +2,7 @@ package oas.dreyka.boundlessheights.mixin;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import oas.dreyka.boundlessheights.planet.Gravity;
+import oas.dreyka.boundlessheights.planet.place.Gravity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.Constant;

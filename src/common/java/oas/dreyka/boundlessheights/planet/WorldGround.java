@@ -16,8 +16,9 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import oas.dreyka.boundlessheights.api.Planet;
 import oas.dreyka.boundlessheights.api.PlanetGround;
 import oas.dreyka.boundlessheights.api.Surroundings;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
-import oas.dreyka.boundlessheights.cube.WidePos;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
+import oas.dreyka.boundlessheights.cube.pos.WidePos;
+import oas.dreyka.boundlessheights.planet.sky.SkyPlan;
 
 /**
  * Where one world has ground, loaded or not: its own planet and those of other mods. The server and the players' games

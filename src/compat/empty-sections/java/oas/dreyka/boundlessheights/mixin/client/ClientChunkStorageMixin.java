@@ -3,7 +3,7 @@ package oas.dreyka.boundlessheights.mixin.client;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.world.level.chunk.LevelChunk;
 import oas.dreyka.boundlessheights.client.ClientCubes;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
+import oas.dreyka.boundlessheights.cube.pos.ChunkPlace;
 import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
 import org.spongepowered.asm.mixin.Mixin;
