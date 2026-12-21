@@ -15,6 +15,9 @@ public final class Settings {
     /** A planet narrower than this has no room for the place where players appear. */
     private static final int NARROWEST_HOME = 1024;
 
+    /** A ceiling this high leaves the weather of the game as it is. */
+    private static final int FARTHEST_WEATHER = 2_000_000_000;
+
     private static final OptionGroup WORLD = OPTIONS.rules("world");
     private static final IntOption HOME_WIDTH = WORLD.integer("homeWidth", 100_000, 0, 2_000_000_000);
     private static final BoolOption GENERATE_BELOW = WORLD.bool("generateBelow", true);
@@ -31,6 +34,9 @@ public final class Settings {
     private static final BallOptions SUN = BallOptions.of(PLANETS, "sun", SkyPlan.DEFAULT.sun());
     private static final BoolOption SUN_BURNS = PLANETS.bool("sunBurns", true);
     private static final BallOptions MOON = BallOptions.of(PLANETS, "moon", SkyPlan.DEFAULT.moon());
+
+    private static final OptionGroup WEATHER = OPTIONS.rules("weather");
+    private static final IntOption WEATHER_TOP = WEATHER.integer("weatherTop", SkyPlan.CLOUD_HEIGHT, -FARTHEST_WEATHER, FARTHEST_WEATHER);
 
     /** What the picture of the game can hold above and below the eyes. */
     public static final int HIGHEST_VIEW = 24;
@@ -66,7 +72,7 @@ public final class Settings {
 
     /** Read once, when a world opens. */
     public static SkyPlan sky() {
-        return new SkyPlan(SUN.read(), MOON.read(), SPACE_GRAVITY.get());
+        return new SkyPlan(SUN.read(), MOON.read(), SPACE_GRAVITY.get(), WEATHER_TOP.get());
     }
 
     public static boolean sunBurns() {

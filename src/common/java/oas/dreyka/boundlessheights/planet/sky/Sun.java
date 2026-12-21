@@ -34,10 +34,12 @@ public final class Sun extends RoundPlanet {
     private final GradientNoise colours = new GradientNoise(SEED + 1);
 
     private final double gravity;
+    private final boolean snows;
 
     public Sun(SkyPlan.Ball ball) {
         super(Planets.SUN, new Sphere(ball.x(), ball.y(), ball.z(), ball.radius()), HIGHEST_RELIEF, HOT_AIR);
         gravity = SkyPlan.fraction(ball.gravity());
+        snows = ball.snows();
     }
 
     @Override
@@ -61,7 +63,7 @@ public final class Sun extends RoundPlanet {
 
     @Override
     public ResourceKey<Biome> biome(int x, int y, int z) {
-        return Biomes.THE_VOID;
+        return snows ? Biomes.SNOWY_PLAINS : Biomes.THE_VOID;
     }
 
     @Override
@@ -76,6 +78,6 @@ public final class Sun extends RoundPlanet {
 
     @Override
     public float rain(Level level, float normal) {
-        return 0;
+        return snows ? normal : 0;
     }
 }

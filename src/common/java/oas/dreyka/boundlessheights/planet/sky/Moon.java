@@ -42,10 +42,12 @@ public final class Moon extends RoundPlanet {
     private final GradientNoise plains = new GradientNoise(SEED + 1);
 
     private final double gravity;
+    private final boolean snows;
 
     public Moon(SkyPlan.Ball ball) {
         super(Planets.MOON, new Sphere(ball.x(), ball.y(), ball.z(), ball.radius()), HIGHEST_RELIEF, AIR);
         gravity = SkyPlan.fraction(ball.gravity());
+        snows = ball.snows();
     }
 
     @Override
@@ -91,7 +93,7 @@ public final class Moon extends RoundPlanet {
 
     @Override
     public ResourceKey<Biome> biome(int x, int y, int z) {
-        return Biomes.THE_VOID;
+        return snows ? Biomes.SNOWY_PLAINS : Biomes.THE_VOID;
     }
 
     @Override
@@ -101,6 +103,6 @@ public final class Moon extends RoundPlanet {
 
     @Override
     public float rain(Level level, float normal) {
-        return 0;
+        return snows ? normal : 0;
     }
 }

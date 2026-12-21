@@ -226,6 +226,7 @@ def first_visit(s, check):
         check(f"{world} at {y}", s.put(5, y, 5, "minecraft:gold_block", world) and s.block(5, y, 5, "minecraft:gold_block", world))
     check("nether ground goes down", not s.block(5, -300, 5, "minecraft:air", "the_nether") or not s.block(9, -310, 9, "minecraft:air", "the_nether"))
     check("nothing under the end", s.block(9, -300, 9, "minecraft:air", "the_end"))
+    weather_under_clouds(s, check)
 
 
 def enderman_jumps(s, check):
@@ -293,6 +294,26 @@ def still_there(s, check, when):
         check(f"{when}: roof at {x}, {z}", s.block(x, 3000, z, "minecraft:stone"))
     s.ticks(5)
     lights(s, lambda name, ok: check(f"{when}: {name}", ok))
+
+
+def weather_under_clouds(s, check):
+    """Two snowy fields side by side, one under the clouds and one above them: snow settles on the lower one only.
+
+    Side by side: snow falls on the highest block of a column alone.
+    """
+    fields = {150: 96, 250: 128}
+    for y, x in fields.items():
+        s.ask(f"forceload add {x} 96 {x + 15} 111", r"force loaded|Marked")
+        s.ask(f"fillbiome {x} {y - 2} 96 {x + 15} {y + 5} 111 minecraft:snowy_plains", r"biome|<--")
+        s.ask(f"fill {x} {y} 96 {x + 15} {y} 111 minecraft:stone", "filled")
+    s.say("weather rain")
+    lies = lambda y: "No blocks" not in (s.ask(f"fill {fields[y]} {y + 1} 96 {fields[y] + 15} {y + 1} 111 minecraft:air replace minecraft:snow", r"No blocks|filled|<--") or "No blocks")
+    check("snow settles under the clouds", s.soon(lambda: lies(150)))
+    s.ticks(2000)
+    check("no snow above the clouds", not lies(250))
+    s.say("weather clear")
+    s.say("time set noon")
+    s.ticks(200)
 
 
 def rock(s, x, y, z, height=16):

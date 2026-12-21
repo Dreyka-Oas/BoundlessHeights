@@ -57,8 +57,9 @@ def plants(game):
     """
     game.say("gamemode spectator @s", "tp @s 8 206 -4 0 45")
     game.say(*(f"fillbiome -8 {low} -8 24 {low + 19} 24 minecraft:plains" for low in (190, 300)))
+    game.say("gamemode creative @s")
     for y in (200, 5000):
-        game.say("gamemode spectator @s", f"tp @s 8 {y + 6} -4 0 45", f"fill 0 {y - 1} 0 16 {y - 1} 16 minecraft:stone",
+        game.say(f"setblock 8 {y + 5} -4 minecraft:barrier", f"tp @s 8 {y + 6} -4 0 45", f"fill 0 {y - 1} 0 16 {y - 1} 16 minecraft:stone",
                  f"fill 0 {y} 0 16 {y} 16 minecraft:farmland[moisture=7]", f"fill 1 {y + 1} 1 12 {y + 1} 12 minecraft:wheat",
                  f"fill 14 {y} 0 14 {y} 16 minecraft:water", f"fill 15 {y} 0 15 {y} 16 minecraft:sand",
                  f"fill 15 {y + 1} 0 15 {y + 1} 16 minecraft:sugar_cane")

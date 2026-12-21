@@ -95,9 +95,11 @@ class Game:
         for _ in range(3):
             mark = len(self.text())
             self.type(*commands)
-            self.answered("{}", 20)
-            if not REFUSED.search(self.text()[mark:]):
+            heard = self.answered("{}", 20)
+            if heard and not REFUSED.search(self.text()[mark:]):
                 return
+            if not heard:
+                mcweb("key", "Escape")
 
     def type(self, *commands):
         for command in commands:

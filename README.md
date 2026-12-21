@@ -68,6 +68,8 @@ Open them with `/oas boundlessheights` or the OAS button of the pause menu. On a
 | `sunRadius`, `moonRadius` | 1500, 500 | Half their width, in blocks |
 | `sunGravity`, `moonGravity`, `spaceGravity` | 100, 16, 100 | How strongly things fall there, in percent |
 | `sunBurns` | true | The Sun sets fire to creatures and players |
+| `sunSnows`, `moonSnows` | false | The weather of the world reaches them, as snow |
+| `weatherTop` | 192 | Height of the clouds: nothing rains or snows from there up |
 | `viewWidth`, `viewHeight` | 0, 8 | How far players see, sideways in chunks and up and down in cubes; a width of 0 keeps the setting of the game |
 | `simulationWidth`, `simulationHeight` | 0, 8 | How far creatures, plants and machines live, counted the same way |
 | `sameHeight` | false | One switch to give both heights the value of the widths, up to 24 |
