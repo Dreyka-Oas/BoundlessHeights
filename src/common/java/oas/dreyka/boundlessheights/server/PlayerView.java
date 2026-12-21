@@ -1,22 +1,13 @@
 package oas.dreyka.boundlessheights.server;
 
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntIterator;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import oas.dreyka.boundlessheights.compat.Game;
 import oas.dreyka.boundlessheights.config.Settings;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
 import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
 import oas.dreyka.boundlessheights.cube.WidePos;
-import oas.dreyka.boundlessheights.net.ForgetMessage;
-import oas.dreyka.boundlessheights.net.Network;
 
 /**
  * What one player has been sent, and the walk through the cubes around them, nearest first, a few per tick: the same
@@ -31,7 +22,7 @@ final class PlayerView {
 
     private final ServerCubes cubes;
     private final ServerPlayer player;
-    private final Long2ObjectOpenHashMap<IntOpenHashSet> known = new Long2ObjectOpenHashMap<>();
+    private final KnownCubes known = new KnownCubes();
     private long center = Long.MIN_VALUE;
     private ViewOrder order;
     private int cursor;
@@ -49,17 +40,16 @@ final class PlayerView {
     }
 
     boolean knows(int x, int y, int z) {
-        IntOpenHashSet heights = known.get(ChunkPlace.key(x, z));
-        return heights != null && heights.contains(y);
+        return known.contains(x, y, z);
     }
 
     boolean knowsColumn(int x, int z) {
-        return known.containsKey(ChunkPlace.key(x, z));
+        return known.hasColumn(x, z);
     }
 
     /** The chunk is about to be sent again from scratch, or was dropped. */
     void forgetColumn(long chunk) {
-        known.remove(chunk);
+        known.forgetColumn(chunk);
         rest = 0;
     }
 
@@ -130,7 +120,7 @@ final class PlayerView {
             return false;
         }
         boolean first = !knowsColumn(x, z);
-        known.computeIfAbsent(ChunkPlace.key(x, z), key -> new IntOpenHashSet()).add(y);
+        known.add(x, y, z);
         if (first) {
             cubes.sender().sendHeights(player, column);
         }
@@ -142,31 +132,6 @@ final class PlayerView {
         if (order == null) {
             return;
         }
-        int playerY = SectionPos.blockToSectionCoord(player.getBlockY());
-        var columns = known.long2ObjectEntrySet().fastIterator();
-        while (columns.hasNext()) {
-            Long2ObjectMap.Entry<IntOpenHashSet> entry = columns.next();
-            int x = ChunkPos.getX(entry.getLongKey());
-            int z = ChunkPos.getZ(entry.getLongKey());
-            if (!Game.hasChunk(player, x, z)) {
-                columns.remove();
-                continue;
-            }
-            IntArrayList tooFar = new IntArrayList();
-            IntIterator heights = entry.getValue().iterator();
-            while (heights.hasNext()) {
-                int y = heights.nextInt();
-                if (Math.abs(y - playerY) > order.vertical + MARGIN) {
-                    heights.remove();
-                    tooFar.add(y);
-                }
-            }
-            if (!tooFar.isEmpty()) {
-                Network.send(player, new ForgetMessage(x, z, tooFar.toIntArray()));
-            }
-            if (entry.getValue().isEmpty()) {
-                columns.remove();
-            }
-        }
+        known.prune(player, SectionPos.blockToSectionCoord(player.getBlockY()), order.vertical + MARGIN);
     }
 }

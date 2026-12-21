@@ -14,10 +14,6 @@ public final class Settings {
     private static final OasOptions OPTIONS = OasConfig.define("boundlessheights");
     /** A planet narrower than this has no room for the place where players appear. */
     private static final int NARROWEST_HOME = 1024;
-    /** Leaves room for the largest ball before the end of the world. */
-    private static final int FARTHEST = 900_000_000;
-    /** In percent. */
-    private static final int STRONGEST_PULL = 400;
 
     private static final OptionGroup WORLD = OPTIONS.rules("world");
     private static final IntOption HOME_WIDTH = WORLD.integer("homeWidth", 100_000, 0, 2_000_000_000);
@@ -31,10 +27,10 @@ public final class Settings {
 
     private static final OptionGroup PLANETS = OPTIONS.rules("planets");
     private static final BoolOption EARTH = PLANETS.bool("earth", true);
-    private static final IntOption SPACE_GRAVITY = PLANETS.integer("spaceGravity", SkyPlan.DEFAULT.spaceGravity(), 0, STRONGEST_PULL);
-    private static final BallOptions SUN = new BallOptions("sun", SkyPlan.DEFAULT.sun());
+    private static final IntOption SPACE_GRAVITY = PLANETS.integer("spaceGravity", SkyPlan.DEFAULT.spaceGravity(), 0, BallOptions.STRONGEST_PULL);
+    private static final BallOptions SUN = BallOptions.of(PLANETS, "sun", SkyPlan.DEFAULT.sun());
     private static final BoolOption SUN_BURNS = PLANETS.bool("sunBurns", true);
-    private static final BallOptions MOON = new BallOptions("moon", SkyPlan.DEFAULT.moon());
+    private static final BallOptions MOON = BallOptions.of(PLANETS, "moon", SkyPlan.DEFAULT.moon());
 
     /** What the picture of the game can hold above and below the eyes. */
     public static final int HIGHEST_VIEW = 24;
@@ -49,19 +45,6 @@ public final class Settings {
     private static final OptionGroup LOADING = OPTIONS.rules("loading");
     private static final IntOption CUBES_PER_TICK = LOADING.integer("cubesPerTick", 48, 1, 512);
     private static final IntOption KEEP_SECONDS = LOADING.integer("keepSeconds", 10, 1, 600);
-
-    /** The settings of the sun or of the moon: there or not, where, how big, how strongly it pulls. */
-    private record BallOptions(BoolOption isThere, IntOption x, IntOption y, IntOption z, IntOption radius, IntOption gravity) {
-        private BallOptions(String name, SkyPlan.Ball normal) {
-            this(PLANETS.bool(name, true), PLANETS.integer(name + "X", normal.x(), -FARTHEST, FARTHEST),
-                PLANETS.integer(name + "Y", normal.y(), -FARTHEST, FARTHEST), PLANETS.integer(name + "Z", normal.z(), -FARTHEST, FARTHEST),
-                PLANETS.integer(name + "Radius", normal.radius(), 32, 20_000), PLANETS.integer(name + "Gravity", normal.gravity(), 0, STRONGEST_PULL));
-        }
-
-        private SkyPlan.Ball read() {
-            return isThere.get() ? new SkyPlan.Ball(x.get(), y.get(), z.get(), radius.get(), gravity.get()) : null;
-        }
-    }
 
     private Settings() {
     }

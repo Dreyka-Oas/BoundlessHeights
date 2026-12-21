@@ -3,7 +3,6 @@ package oas.dreyka.boundlessheights.gen;
 import java.util.Arrays;
 import java.util.SplittableRandom;
 import net.minecraft.core.Holder;
-import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;

@@ -2,7 +2,6 @@ package oas.dreyka.boundlessheights.server;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.shorts.ShortIterator;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
@@ -19,9 +18,7 @@ import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import oas.dreyka.boundlessheights.compat.Game;
@@ -33,7 +30,6 @@ import oas.dreyka.boundlessheights.cube.WideHeightmap;
 import oas.dreyka.boundlessheights.net.ColumnMessage;
 import oas.dreyka.boundlessheights.net.CubeMessage;
 import oas.dreyka.boundlessheights.net.LayerBytes;
-import oas.dreyka.boundlessheights.net.LightMessage;
 import oas.dreyka.boundlessheights.net.Network;
 
 /** Sends cubes to the players, then what changes in them, gathered over a tick. */
@@ -42,13 +38,16 @@ final class CubeSender {
     private final Viewers viewers;
     private final Set<CubeColumn> changedHeights = new ObjectOpenHashSet<>();
     private final Long2ObjectOpenHashMap<ShortOpenHashSet> changedBlocks = new Long2ObjectOpenHashMap<>();
-    private final LongOpenHashSet changedLight = new LongOpenHashSet();
-    /** Light last shown to the players, sky then block: the same object means nothing new to send. */
-    private final Long2ObjectOpenHashMap<DataLayer[]> shownLight = new Long2ObjectOpenHashMap<>();
+    private final LightSender light;
 
     CubeSender(ServerLevel level, Viewers viewers) {
         this.level = level;
         this.viewers = viewers;
+        this.light = new LightSender(level, viewers);
+    }
+
+    LightSender light() {
+        return light;
     }
 
     void heightsChanged(CubeColumn column) {
@@ -59,21 +58,8 @@ final class CubeSender {
         changedBlocks.computeIfAbsent(SectionPos.asLong(pos), key -> new ShortOpenHashSet()).add(SectionPos.sectionRelativePos(pos));
     }
 
-    void lightChanged(SectionPos pos) {
-        changedLight.add(pos.asLong());
-    }
-
-    void forget(SectionPos pos) {
-        shownLight.remove(pos.asLong());
-    }
-
     void forget(CubeColumn column) {
         changedHeights.remove(column);
-    }
-
-    /** Drops the light nobody is shown any more. */
-    void prune() {
-        shownLight.keySet().removeIf((long key) -> !viewers.isKnown(key));
     }
 
     void sendHeights(ServerPlayer player, CubeColumn column) {
@@ -96,27 +82,18 @@ final class CubeSender {
 
     /** Sends a cube with its light, or only the light when there are no blocks. Returns false when there was neither. */
     boolean sendSection(ServerPlayer player, CubeColumn column, int sectionY, Cube cube) {
-        ChunkPos chunk = column.chunk().getPos();
-        SectionPos pos = SectionPos.of(chunk, sectionY);
-        DataLayer sky = layer(LightLayer.SKY, pos);
-        DataLayer light = layer(LightLayer.BLOCK, pos);
-        if (sky != null || light != null) {
-            shownLight.putIfAbsent(pos.asLong(), new DataLayer[] {sky, light});
-        }
+        SectionPos pos = SectionPos.of(column.chunk().getPos(), sectionY);
+        LightSender.Light shown = light.show(pos);
         if (cube != null) {
-            Network.send(player, new CubeMessage(ChunkPlace.x(chunk), sectionY, ChunkPlace.z(chunk), CubeMessage.bytesOf(cube.section()),
-                LayerBytes.copy(sky), LayerBytes.copy(light), entitiesOf(column.chunk(), sectionY)));
+            Network.send(player, new CubeMessage(pos.x(), sectionY, pos.z(), CubeMessage.bytesOf(cube.section()),
+                LayerBytes.copy(shown.sky()), LayerBytes.copy(shown.block()), entitiesOf(column.chunk(), sectionY)));
             return true;
         }
-        if (sky != null || light != null) {
-            Network.send(player, new LightMessage(ChunkPlace.x(chunk), sectionY, ChunkPlace.z(chunk), LayerBytes.copy(sky), LayerBytes.copy(light)));
+        if (!shown.isMissing()) {
+            Network.send(player, shown.message(pos));
             return true;
         }
         return false;
-    }
-
-    private DataLayer layer(LightLayer type, SectionPos pos) {
-        return level.getLightEngine().getLayerListener(type).getDataLayerData(pos);
     }
 
     private List<CubeMessage.Entity> entitiesOf(LevelChunk chunk, int sectionY) {
@@ -145,7 +122,7 @@ final class CubeSender {
             }
         }
         changedBlocks.clear();
-        sendLight();
+        light.sendChanges();
     }
 
     private void sendBlocks(List<ServerPlayer> players, SectionPos section, ShortOpenHashSet changes) {
@@ -169,26 +146,6 @@ final class CubeSender {
                 send(players, packet);
             }
         }
-    }
-
-    private void sendLight() {
-        var sections = changedLight.iterator();
-        while (sections.hasNext()) {
-            long key = sections.nextLong();
-            SectionPos pos = SectionPos.of(key);
-            DataLayer[] current = {layer(LightLayer.SKY, pos), layer(LightLayer.BLOCK, pos)};
-            DataLayer[] shown = shownLight.get(key);
-            if (current[0] == null && current[1] == null || shown != null && shown[0] == current[0] && shown[1] == current[1]) {
-                continue;
-            }
-            List<ServerPlayer> players = viewers.knowing(key);
-            if (!players.isEmpty()) {
-                shownLight.put(key, current);
-                LightMessage message = new LightMessage(pos.x(), pos.y(), pos.z(), LayerBytes.copy(current[0]), LayerBytes.copy(current[1]));
-                players.forEach(player -> Network.send(player, message));
-            }
-        }
-        changedLight.clear();
     }
 
     private static void send(List<ServerPlayer> players, Packet<?> packet) {

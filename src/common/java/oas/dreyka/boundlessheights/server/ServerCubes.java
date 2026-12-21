@@ -1,10 +1,7 @@
 package oas.dreyka.boundlessheights.server;
 
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.MinecraftServer;
@@ -20,7 +17,6 @@ import oas.dreyka.boundlessheights.config.Settings;
 import oas.dreyka.boundlessheights.cube.ChunkPlace;
 import oas.dreyka.boundlessheights.cube.Cube;
 import oas.dreyka.boundlessheights.cube.CubeColumn;
-import oas.dreyka.boundlessheights.cube.CubeContents;
 import oas.dreyka.boundlessheights.cube.LevelCubes;
 import oas.dreyka.boundlessheights.gen.DeepGenerator;
 import oas.dreyka.boundlessheights.planet.BoundedGenerator;
@@ -36,8 +32,6 @@ import oas.dreyka.boundlessheights.storage.CubeStore;
  * <p>Everything here runs on the world thread. {@link CubeLoader} brings the cubes, {@link CubeSender} shows them.
  */
 public final class ServerCubes extends LevelCubes {
-    private static final int SWEEP_TICKS = 20;
-
     private final ServerLevel level;
     private final Viewers viewers = new Viewers(this);
     private final CubeSender sender;
@@ -49,6 +43,7 @@ public final class ServerCubes extends LevelCubes {
     private DeepGenerator generator;
     private CubeStore store;
     private CubeLoader loader;
+    private CubeKeeper keeper;
 
     public ServerCubes(ServerLevel level) {
         super(level);
@@ -71,6 +66,7 @@ public final class ServerCubes extends LevelCubes {
         ((BoundedGenerator) level.getChunkSource().getGenerator()).boundlessheights$setGround(ground());
         store = new CubeStore(level, worldName, own);
         loader = new CubeLoader(level, ground(), generator, store);
+        keeper = new CubeKeeper(this, store, active);
         widths = level.dimension() == Level.OVERWORLD && server().isDedicatedServer() ? new WidthRules() : null;
     }
 
@@ -134,90 +130,22 @@ public final class ServerCubes extends LevelCubes {
 
     // Saving and unloading
 
-    private void save(CubeColumn column, Cube cube) {
-        if (!cube.isUnsaved() && !hasLivingContent(column, cube)) {
-            return;
-        }
-        ChunkPos pos = column.chunk().getPos();
-        store.write(ChunkPlace.x(pos), cube.y(), ChunkPlace.z(pos), CubeData.write(level, column.chunk(), cube));
-        cube.setUnsaved(false);
-        if (!column.isListed()) {
-            store.writeList(pos, column.stored().toIntArray());
-            column.setListed();
-        }
-    }
-
-    /** Chests, furnaces and planned ticks change without any block changing. */
-    private static boolean hasLivingContent(CubeColumn column, Cube cube) {
-        return column.stored().contains(cube.y())
-            && (column.chunk().getBlockTicks().count() > 0 || column.chunk().getFluidTicks().count() > 0
-                || !CubeContents.blockEntitiesIn(column.chunk(), cube.y()).isEmpty());
-    }
-
-    private void unload(CubeColumn column, Cube cube) {
-        save(column, cube);
-        SectionPos pos = SectionPos.of(column.chunk().getPos(), cube.y());
-        CubeContents.removeFrom(column.chunk(), cube.y());
-        column.remove(cube.y());
-        ((PoiSections<?>) level.getPoiManager()).boundlessheights$forget(pos.asLong());
-        level.getLightEngine().updateSectionStatus(pos, true);
-        sender.forget(pos);
-    }
-
     /** The whole chunk leaves memory. */
     public void unloadColumn(LevelChunk chunk) {
-        CubeColumn column = active.remove(ChunkPlace.key(chunk.getPos()));
-        if (column != null) {
-            for (Cube cube : List.copyOf(column.cubes())) {
-                unload(column, cube);
-            }
-            installer.forget(column);
-            sender.forget(column);
+        if (keeper != null) {
+            keeper.unloadColumn(chunk);
         }
     }
 
     public void saveAll(boolean flush) {
-        for (CubeColumn column : active.values()) {
-            for (Cube cube : column.cubes()) {
-                save(column, cube);
-            }
-        }
-        if (flush && store != null) {
-            store.flush();
+        if (keeper != null) {
+            keeper.saveAll(flush);
         }
     }
 
     public void close() {
         if (store != null) {
             store.close();
-        }
-    }
-
-    private void sweep() {
-        long now = level.getGameTime();
-        int turn = (int) Math.floorMod(now, (long) SWEEP_TICKS);
-        List<CubeColumn> emptied = new ArrayList<>();
-        for (Long2ObjectMap.Entry<CubeColumn> entry : active.long2ObjectEntrySet()) {
-            if (Math.floorMod(Long.hashCode(entry.getLongKey() * 0x9E3779B97F4A7C15L), SWEEP_TICKS) != turn) {
-                continue;
-            }
-            CubeColumn column = entry.getValue();
-            ChunkPos pos = column.chunk().getPos();
-            for (Cube cube : List.copyOf(column.cubes())) {
-                if (cube.keepUntil() < now && !viewers.isNear(ChunkPlace.x(pos), cube.y(), ChunkPlace.z(pos))) {
-                    unload(column, cube);
-                }
-            }
-            if (column.isEmpty()) {
-                emptied.add(column);
-            }
-        }
-        for (CubeColumn column : emptied) {
-            active.remove(ChunkPlace.key(column.chunk().getPos()));
-        }
-        if (turn == 0) {
-            viewers.prune();
-            sender.prune();
         }
     }
 
@@ -229,7 +157,7 @@ public final class ServerCubes extends LevelCubes {
         }
         viewers.update();
         installer.installReady(loader);
-        sweep();
+        keeper.sweep();
         installer.followLight();
         sender.sendChanges();
     }
@@ -249,6 +177,14 @@ public final class ServerCubes extends LevelCubes {
         return sender;
     }
 
+    CubeInstaller installer() {
+        return installer;
+    }
+
+    Viewers viewers() {
+        return viewers;
+    }
+
     public void forgetColumn(ServerPlayer player, ChunkPos chunk) {
         viewers.forgetColumn(player, chunk);
     }
@@ -264,7 +200,7 @@ public final class ServerCubes extends LevelCubes {
 
     public void lightChanged(SectionPos pos) {
         if (isOutside(pos.y())) {
-            sender.lightChanged(pos);
+            sender.light().changed(pos);
         }
     }
 

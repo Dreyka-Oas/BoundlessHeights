@@ -1,19 +1,15 @@
 package oas.dreyka.boundlessheights.client;
 
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.Map;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.lighting.LevelLightEngine;
 import oas.dreyka.boundlessheights.compat.ClientGame;
 import oas.dreyka.boundlessheights.compat.Game;
 import oas.dreyka.boundlessheights.cube.ChunkPlace;
@@ -27,7 +23,6 @@ import oas.dreyka.boundlessheights.net.ColumnMessage;
 import oas.dreyka.boundlessheights.net.CubeMessage;
 import oas.dreyka.boundlessheights.net.ForgetMessage;
 import oas.dreyka.boundlessheights.net.HomeMessage;
-import oas.dreyka.boundlessheights.net.LayerBytes;
 import oas.dreyka.boundlessheights.net.LightMessage;
 
 /** The cubes the server has sent to this player. Client thread only. */
@@ -36,11 +31,11 @@ public final class ClientCubes extends LevelCubes {
     private static volatile ClientCubes current;
 
     private final boolean enabled = !WidePos.isVanillaWire();
-    /** Section heights holding light in each chunk, with or without blocks. */
-    private final Long2ObjectOpenHashMap<IntOpenHashSet> lit = new Long2ObjectOpenHashMap<>();
+    private final ClientLight light;
 
     public ClientCubes(Level level) {
         super(level);
+        light = new ClientLight(client());
         current = this;
     }
 
@@ -107,7 +102,7 @@ public final class ClientCubes extends LevelCubes {
         column.put(cube);
         loadBlockEntities(column.chunk(), message);
         ClientGame.sectionChanged(client(), message.x(), message.y(), message.z(), section.hasOnlyAir());
-        showLight(message.x(), message.y(), message.z(), message.sky(), message.light(), section.hasOnlyAir());
+        light.show(SectionPos.of(message.x(), message.y(), message.z()), message.sky(), message.light(), section.hasOnlyAir());
     }
 
     private void loadBlockEntities(LevelChunk chunk, CubeMessage message) {
@@ -128,24 +123,8 @@ public final class ClientCubes extends LevelCubes {
         CubeColumn column = column(message.x(), message.z());
         if (column != null) {
             Cube cube = column.peek(message.y());
-            showLight(message.x(), message.y(), message.z(), message.sky(), message.light(), cube == null || cube.section().hasOnlyAir());
+            light.show(SectionPos.of(message.x(), message.y(), message.z()), message.sky(), message.light(), cube == null || cube.section().hasOnlyAir());
         }
-    }
-
-    private void showLight(int x, int y, int z, byte[] sky, byte[] light, boolean empty) {
-        lit.computeIfAbsent(ChunkPlace.key(x, z), key -> new IntOpenHashSet()).add(y);
-        client().queueLightUpdate(() -> {
-            LevelLightEngine engine = level.getLightEngine();
-            SectionPos pos = SectionPos.of(x, y, z);
-            if (sky.length > 0) {
-                engine.queueSectionData(LightLayer.SKY, pos, LayerBytes.restore(sky));
-            }
-            if (light.length > 0) {
-                engine.queueSectionData(LightLayer.BLOCK, pos, LayerBytes.restore(light));
-            }
-            engine.updateSectionStatus(pos, empty);
-            client().setSectionDirtyWithNeighbors(x, y, z);
-        });
     }
 
     public void onForget(ForgetMessage message) {
@@ -153,27 +132,14 @@ public final class ClientCubes extends LevelCubes {
         if (column == null) {
             return;
         }
-        IntOpenHashSet withLight = lit.get(ChunkPlace.key(message.x(), message.z()));
         for (int y : message.heights()) {
             if (column.peek(y) != null) {
                 CubeContents.removeFrom(column.chunk(), y);
                 column.remove(y);
                 ClientGame.sectionChanged(client(), message.x(), y, message.z(), true);
             }
-            if (withLight != null && withLight.remove(y)) {
-                dropLight(message.x(), y, message.z());
-            }
+            light.forget(SectionPos.of(message.x(), y, message.z()));
         }
-    }
-
-    private void dropLight(int x, int y, int z) {
-        client().queueLightUpdate(() -> {
-            LevelLightEngine engine = level.getLightEngine();
-            SectionPos pos = SectionPos.of(x, y, z);
-            engine.queueSectionData(LightLayer.SKY, pos, null);
-            engine.queueSectionData(LightLayer.BLOCK, pos, null);
-            engine.updateSectionStatus(pos, true);
-        });
     }
 
     /** The chunk leaves the client, or is about to be sent again from nothing. */
@@ -183,9 +149,6 @@ public final class ClientCubes extends LevelCubes {
         for (Cube cube : column.cubes()) {
             ClientGame.sectionChanged(client(), ChunkPlace.x(chunk), cube.y(), ChunkPlace.z(chunk), true);
         }
-        IntOpenHashSet withLight = lit.remove(ChunkPlace.key(chunk));
-        if (withLight != null) {
-            withLight.forEach((int y) -> dropLight(ChunkPlace.x(chunk), y, ChunkPlace.z(chunk)));
-        }
+        light.forgetColumn(ChunkPlace.x(chunk), ChunkPlace.z(chunk));
     }
 }
