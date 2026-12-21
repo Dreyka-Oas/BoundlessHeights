@@ -12,7 +12,6 @@ public interface WideHeightmap {
 
     boolean boundlessheights$isOpaque(net.minecraft.world.level.block.state.BlockState state);
 
-    /** Copies each of the chunk's height maps into a wide one. */
     static void widenAll(LevelChunk chunk) {
         for (Map.Entry<Heightmap.Types, Heightmap> entry : chunk.getHeightmaps()) {
             int[] heights = new int[256];
