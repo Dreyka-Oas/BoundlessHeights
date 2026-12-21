@@ -14,50 +14,50 @@ public final class BallPlanet extends RoundPlanet {
     private static final int AIR = 48;
     private static final int CRUST = 3;
 
-    private final BlockState rock;
-    private final BlockState surface;
-    private final ResourceKey<Biome> biome;
-    private final double gravity;
-    private final float rain;
+    private final Ground ground;
+    private final Climate climate;
 
-    private BallPlanet(String id, int x, int y, int z, int radius, BlockState rock, BlockState surface, ResourceKey<Biome> biome, double gravity, float rain) {
-        super(id, x, y, z, radius, 0, AIR);
-        this.rock = rock;
-        this.surface = surface;
-        this.biome = biome;
-        this.gravity = gravity;
-        this.rain = rain;
+    private record Ground(BlockState rock, BlockState surface) {
+    }
+
+    private record Climate(ResourceKey<Biome> biome, double gravity, float rain) {
+    }
+
+    private BallPlanet(String id, Sphere sphere, Ground ground, Climate climate) {
+        super(id, sphere, 0, AIR);
+        this.ground = ground;
+        this.climate = climate;
     }
 
     public static void registerAll() {
-        Planets.register(new BallPlanet("example:moon", 50_400, 2_000, 0, 120,
-            Blocks.ANDESITE.defaultBlockState(), Blocks.GRAVEL.defaultBlockState(), Biomes.DESERT, 0.16, 0));
-        Planets.register(new BallPlanet("example:snowball", 50_400, 100, 800, 40,
-            Blocks.PACKED_ICE.defaultBlockState(), Blocks.SNOW_BLOCK.defaultBlockState(), Biomes.SNOWY_PLAINS, 0.25, 1));
+        Planets.register(new BallPlanet("example:moon", new Sphere(50_400, 2_000, 0, 120),
+            new Ground(Blocks.ANDESITE.defaultBlockState(), Blocks.GRAVEL.defaultBlockState()), new Climate(Biomes.DESERT, 0.16, 0)));
+        Planets.register(new BallPlanet("example:snowball", new Sphere(50_400, 100, 800, 40),
+            new Ground(Blocks.PACKED_ICE.defaultBlockState(), Blocks.SNOW_BLOCK.defaultBlockState()), new Climate(Biomes.SNOWY_PLAINS, 0.25, 1)));
     }
 
     @Override
     public BlockState rock() {
-        return rock;
+        return ground.rock();
     }
 
     @Override
     protected BlockState block(int blockX, int blockY, int blockZ, int depth) {
-        return depth < CRUST ? surface : rock;
+        return depth < CRUST ? ground.surface() : ground.rock();
     }
 
     @Override
     public ResourceKey<Biome> biome(int blockX, int blockY, int blockZ) {
-        return biome;
+        return climate.biome();
     }
 
     @Override
     public double gravity() {
-        return gravity;
+        return climate.gravity();
     }
 
     @Override
     public float rain(Level level, float normal) {
-        return rain;
+        return climate.rain();
     }
 }

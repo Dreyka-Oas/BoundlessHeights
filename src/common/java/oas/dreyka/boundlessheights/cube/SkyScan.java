@@ -62,22 +62,22 @@ public final class SkyScan {
             return false;
         }
         BlockState middle = column.knownState(x, y, z);
-        return updateEdge(column, sky, index, y + 1, column.knownState(x, y + 1, z), middle)
-            || updateEdge(column, sky, index, y, middle, column.knownState(x, y - 1, z));
+        int place = y + 1;
+        boolean stops = stopsSky(column.knownState(x, place, z), middle);
+        if (!movesEdge(place, edge, stops)) {
+            place = y;
+            stops = stopsSky(middle, column.knownState(x, y - 1, z));
+            if (!movesEdge(place, edge, stops)) {
+                return false;
+            }
+        }
+        sky[index] = stops ? place : edgeBelow(column, x, z, place - 1);
+        return true;
     }
 
-    private static boolean updateEdge(CubeColumn column, int[] sky, int index, int y, BlockState top, BlockState bottom) {
-        int edge = sky[index];
-        if (stopsSky(top, bottom)) {
-            if (y > edge) {
-                sky[index] = y;
-                return true;
-            }
-        } else if (y == edge) {
-            sky[index] = edgeBelow(column, index & 15, index >> 4, y - 1);
-            return true;
-        }
-        return false;
+    /** True when the sky edge must move to or from the gap above the block at this height. */
+    private static boolean movesEdge(int place, int edge, boolean stops) {
+        return stops ? place > edge : place == edge;
     }
 
     /** Takes a cube that just appeared into account. Returns the columns (x + z * 16) whose sky changed. */

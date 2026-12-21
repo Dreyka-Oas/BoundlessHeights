@@ -15,16 +15,20 @@ public abstract class RoundPlanet implements Planet, PlanetGround {
     private final int highestRelief;
     private final PlanetBox box;
 
+    /** Where the ball is and how big: its middle block and its radius in blocks. */
+    public record Sphere(int x, int y, int z, int radius) {
+    }
+
     /**
      * @param highestRelief the most {@link #relief} ever answers
      * @param air blocks around the ball that still belong to it
      */
-    protected RoundPlanet(String id, int x, int y, int z, int radius, int highestRelief, int air) {
+    protected RoundPlanet(String id, Sphere sphere, int highestRelief, int air) {
         this.id = id;
-        this.x = x;
-        this.y = y;
-        this.z = z;
-        this.radius = radius;
+        this.x = sphere.x();
+        this.y = sphere.y();
+        this.z = sphere.z();
+        this.radius = sphere.radius();
         this.highestRelief = highestRelief;
         this.box = PlanetBox.around(x, y, z, Math.addExact(radius, highestRelief + air));
     }
