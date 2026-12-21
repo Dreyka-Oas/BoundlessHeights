@@ -2,7 +2,8 @@ package oas.dreyka.boundlessheights.cube;
 
 /** Answers given to the game's own code when it asks how low or high a block may be. */
 public final class Heights {
-    private static final int FAR = 512;
+    public static final int FAR = 512;
+    private static final int SEARCH_STEP = 128;
 
     private Heights() {
     }
@@ -20,10 +21,10 @@ public final class Heights {
      * still goes to the normal end.
      */
     public static int lowestNear(int normal, int y) {
-        return WidePos.isVanillaWire() || y - 128 > normal && y - normal < FAR ? normal : y - 128;
+        return WidePos.isVanillaWire() || y - SEARCH_STEP > normal && y - normal < FAR ? normal : y - SEARCH_STEP;
     }
 
     public static int highestNear(int normal, int y) {
-        return WidePos.isVanillaWire() || y + 128 < normal && normal - y < FAR ? normal : y + 128;
+        return WidePos.isVanillaWire() || y + SEARCH_STEP < normal && normal - y < FAR ? normal : y + SEARCH_STEP;
     }
 }

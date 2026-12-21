@@ -15,6 +15,12 @@ import oas.dreyka.boundlessheights.api.Surroundings;
  * @param spaceGravity pull between the planets, in percent
  */
 public record SkyPlan(Ball sun, Ball moon, int spaceGravity) {
+    public static final int FULL_PERCENT = 100;
+
+    public static double fraction(int percent) {
+        return percent / (double) FULL_PERCENT;
+    }
+
     /** @param gravity in percent */
     public record Ball(int x, int y, int z, int radius, int gravity) {
         private Ball(FriendlyByteBuf input) {
@@ -66,10 +72,10 @@ public record SkyPlan(Ball sun, Ball moon, int spaceGravity) {
 
     /** A mod that describes space itself has the last word. */
     Surroundings apply(Surroundings space) {
-        if (space != Surroundings.EMPTY_SPACE || spaceGravity == 100) {
+        if (space != Surroundings.EMPTY_SPACE || spaceGravity == FULL_PERCENT) {
             return space;
         }
-        double gravity = spaceGravity / 100.0;
+        double gravity = fraction(spaceGravity);
         return new Surroundings() {
             @Override
             public ResourceKey<Biome> biome(int x, int y, int z) {

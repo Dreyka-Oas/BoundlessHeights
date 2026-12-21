@@ -31,7 +31,7 @@ public final class Sun extends RoundPlanet {
 
     public Sun(SkyPlan.Ball ball) {
         super(Planets.SUN, ball.x(), ball.y(), ball.z(), ball.radius(), HIGHEST_RELIEF, HOT_AIR);
-        gravity = ball.gravity() / 100.0;
+        gravity = SkyPlan.fraction(ball.gravity());
     }
 
     @Override

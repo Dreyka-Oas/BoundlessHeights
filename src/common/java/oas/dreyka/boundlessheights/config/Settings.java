@@ -34,7 +34,8 @@ public final class Settings {
 
     /** What the picture of the game can hold above and below the eyes. */
     public static final int HIGHEST_VIEW = 24;
-    private static final int WIDEST_VIEW = 32;
+    public static final int WIDEST_VIEW = 32;
+    private static final int TICKS_PER_SECOND = 20;
     private static final OptionGroup DISTANCES = OPTIONS.rules("distances");
     private static final BoolOption SAME_HEIGHT = DISTANCES.bool("sameHeight", false);
     private static final IntOption VIEW_WIDTH = DISTANCES.integer("viewWidth", 0, 0, WIDEST_VIEW);
@@ -91,7 +92,7 @@ public final class Settings {
 
     /** 1 = as designed. */
     public static double caveSize() {
-        return CAVE_SIZE.get() / 100.0;
+        return SkyPlan.fraction(CAVE_SIZE.get());
     }
 
     public static boolean deepLava() {
@@ -100,12 +101,12 @@ public final class Settings {
 
     /** 1 = as designed. */
     public static double oreAmount() {
-        return ORE_AMOUNT.get() / 100.0;
+        return SkyPlan.fraction(ORE_AMOUNT.get());
     }
 
     /** How long a cube nobody is near stays loaded. */
     public static int keepTicks() {
-        return KEEP_SECONDS.get() * 20;
+        return KEEP_SECONDS.get() * TICKS_PER_SECOND;
     }
 
     /** Chunks shown around each player, or 0 to leave the choice to the game. */

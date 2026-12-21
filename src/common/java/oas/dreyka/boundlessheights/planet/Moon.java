@@ -34,7 +34,7 @@ public final class Moon extends RoundPlanet {
 
     public Moon(SkyPlan.Ball ball) {
         super(Planets.MOON, ball.x(), ball.y(), ball.z(), ball.radius(), HIGHEST_RELIEF, AIR);
-        gravity = ball.gravity() / 100.0;
+        gravity = SkyPlan.fraction(ball.gravity());
     }
 
     @Override

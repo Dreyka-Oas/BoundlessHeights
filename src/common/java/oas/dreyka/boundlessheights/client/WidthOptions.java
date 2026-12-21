@@ -10,6 +10,7 @@ import oas.dreyka.boundlessheights.config.Settings;
  */
 public final class WidthOptions {
     private static final long LARGE_MEMORY = 1_000_000_000;
+    private static final int LOW_MEMORY_WIDEST_VIEW = 16;
 
     private static int view;
     private static int simulation;
@@ -42,7 +43,7 @@ public final class WidthOptions {
     /** The sliders themselves stop earlier when the game was given little memory, and refuse anything past their end. */
     private static void move(OptionInstance<Integer> slider, int width) {
         if (width != 0) {
-            slider.set(Math.min(width, Runtime.getRuntime().maxMemory() >= LARGE_MEMORY ? 32 : 16));
+            slider.set(Math.min(width, Runtime.getRuntime().maxMemory() >= LARGE_MEMORY ? Settings.WIDEST_VIEW : LOW_MEMORY_WIDEST_VIEW));
         }
     }
 }

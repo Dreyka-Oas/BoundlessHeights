@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class RandomPosMixin {
     @ModifyVariable(method = {"moveUpOutOfSolid", "moveUpToAboveSolid"}, at = @At("HEAD"), argsOnly = true, ordinal = 0, name = "maxY")
     private static int boundlessheights$highest(int maxY, BlockPos pos) {
-        return Math.min(Heights.highestNear(maxY, pos.getY()), pos.getY() + 512);
+        return Math.min(Heights.highestNear(maxY, pos.getY()), pos.getY() + Heights.FAR);
     }
 }
