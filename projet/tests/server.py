@@ -56,7 +56,8 @@ def install(p, folder):
                 subprocess.run([java, "-Xmx1g", "-jar", INSTALLERS / f"{name}-installer.jar", "--installServer", folder],
                                cwd=folder, stdout=log, stderr=log, check=True)
         (folder / "installed").touch()
-    command = ["taskset", "-c", "0-5", "nice", "-n", "10", java, "-Xmx2G"]
+    cores = subprocess.run(["mcweb", "cores", "2"], capture_output=True, text=True, check=True).stdout.strip()
+    command = ["taskset", "-c", cores, "nice", "-n", "10", java, "-Xmx2G"]
     if p["loader"] == "fabric":
         return [*command, "-jar", "server.jar", "nogui"]
     arguments = next(folder.glob("libraries/net/*/*/*/unix_args.txt"), None)
@@ -123,7 +124,7 @@ class Server:
             return
         self.ask(f"tick sprint {count}", r"Sprint completed", 120)
 
-    def soon(self, condition, seconds=60):
+    def soon(self, condition, seconds=180):
         """Far land loads in real time, however fast the game time passes: asks again until it holds."""
         end = time.time() + seconds
         while not condition():

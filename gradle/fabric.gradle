@@ -5,10 +5,13 @@ plugins {
 
 apply from: rootProject.file('gradle/shared.gradle')
 
+// Built on the oldest loader accepted: what a newer Mixin compiles crashes the older ones.
+configurations.configureEach { resolutionStrategy.force "net.fabricmc:fabric-loader:${loader_minimum}" }
+
 dependencies {
     implementation("oas.dreyka.oascore:oascore-$loader-$minecraft_version:$oascore_version") { transitive = false }
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_minimum}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 }
 
