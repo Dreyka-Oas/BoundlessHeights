@@ -4,7 +4,6 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.chunk.DataLayer;
-import net.minecraft.world.level.chunk.LightChunk;
 import net.minecraft.world.level.lighting.DataLayerStorageMap;
 import net.minecraft.world.level.lighting.LayerLightSectionStorage;
 import net.minecraft.world.level.lighting.SkyLightSectionStorage;
@@ -75,7 +74,7 @@ public abstract class SkyLightSectionStorageMixin extends LayerLightSectionStora
         boolean above = top == heights.boundlessheights$lowest() || sectionY >= top;
         DataLayer layer = above ? null : sections.getLayer(sectionNode);
         if (layer == null) {
-            int[] edges = boundlessheights$edges(zeroNode);
+            int[] edges = WideSky.edgesAt(chunkSource, zeroNode);
             int edge = edges == null ? Integer.MIN_VALUE : edges[(BlockPos.getX(blockNode) & 15) + (BlockPos.getZ(blockNode) & 15) * 16];
             boolean open = BlockPos.getY(blockNode) >= edge;
             if (above || edges != null && open) {
@@ -113,11 +112,7 @@ public abstract class SkyLightSectionStorageMixin extends LayerLightSectionStora
         boundlessheights$layers.remove(zeroNode, y);
         var tops = ((SkyDataLayerStorageMapAccessor) (Object) updatingSectionData).boundlessheights$tops();
         if (tops.get(zeroNode) == y + 1) {
-            int next = boundlessheights$layers.below(zeroNode, y);
-            while (next != ColumnLayers.NONE_BELOW
-                && !storingLightForSection(SectionPos.asLong(SectionPos.x(sectionNode), next, SectionPos.z(sectionNode)))) {
-                next = boundlessheights$layers.below(zeroNode, next);
-            }
+            int next = boundlessheights$layers.below(zeroNode, y, sectionY -> storingLightForSection(SectionPos.asLong(SectionPos.x(sectionNode), sectionY, SectionPos.z(sectionNode))));
             if (next != ColumnLayers.NONE_BELOW) {
                 tops.put(zeroNode, next + 1);
             } else {
@@ -145,17 +140,10 @@ public abstract class SkyLightSectionStorageMixin extends LayerLightSectionStora
         if (above == null && !lightOnInSection(sectionNode)) {
             return new DataLayer();
         }
-        int[] edges = boundlessheights$edges(zeroNode);
+        int[] edges = WideSky.edgesAt(chunkSource, zeroNode);
         if (edges == null) {
             return above == null ? new DataLayer(15) : repeatFirstLayer(above);
         }
         boundlessheights$made.add(sectionNode);
         return NewLayer.under(edges, SectionPos.sectionToBlockCoord(SectionPos.y(sectionNode)), above, SectionPos.sectionToBlockCoord(sectionY));
-    }
-
-    @Unique
-    private int[] boundlessheights$edges(long zeroNode) {
-        LightChunk chunk = chunkSource.getChunkForLighting(SectionPos.x(zeroNode), SectionPos.z(zeroNode));
-        return chunk == null ? null : ((WideSky) chunk.getSkyLightSources()).boundlessheights$edges();
-    }
-}
+    }}

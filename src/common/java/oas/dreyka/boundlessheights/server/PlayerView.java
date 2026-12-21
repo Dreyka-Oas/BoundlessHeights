@@ -69,7 +69,7 @@ final class PlayerView {
 
     void update() {
         SectionPos at = SectionPos.of(player);
-        int distance = Math.max(2, Math.min(Game.viewDistance(player), cubes.server().getPlayerList().getViewDistance()));
+        int distance = Math.max(2, Math.min(Game.viewDistance(player), cubes.serverLevel().getServer().getPlayerList().getViewDistance()));
         ViewOrder wanted = ViewOrder.of(distance, Settings.viewHeight(distance));
         if (center != at.asLong() || order != wanted) {
             center = at.asLong();

@@ -1,17 +1,12 @@
 package oas.dreyka.boundlessheights.mixin;
 
-import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.chunk.DataLayer;
-import net.minecraft.world.level.lighting.ChunkSkyLightSources;
 import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.level.lighting.SkyLightEngine;
-import oas.dreyka.boundlessheights.cube.ChunkPlace;
-import oas.dreyka.boundlessheights.light.ColumnLayers;
-import oas.dreyka.boundlessheights.light.SkyEdges;
+import oas.dreyka.boundlessheights.light.SkyColumnWalk;
+import oas.dreyka.boundlessheights.light.SkyQueue;
 import oas.dreyka.boundlessheights.light.SkyStorage;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,10 +14,13 @@ import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
-/** Same spreading of sky light as the game, but jumps over the gaps between stored sections instead of walking them. */
+/**
+ * Same spreading of sky light as the game, but jumps over the gaps between stored sections instead of walking them.
+ * {@link SkyLightChunkMixin} lights whole chunks the same way.
+ */
 @Mixin(SkyLightEngine.class)
 @SuppressWarnings({"rawtypes", "unchecked"})
-public abstract class SkyLightEngineMixin extends LightEngine {
+public abstract class SkyLightEngineMixin extends LightEngine implements SkyQueue {
     @Shadow
     @Final
     private static long REMOVE_TOP_SKY_SOURCE_ENTRY;
@@ -32,10 +30,6 @@ public abstract class SkyLightEngineMixin extends LightEngine {
     @Shadow
     @Final
     private static long ADD_SKY_SOURCE_ENTRY;
-
-    @Shadow
-    @Final
-    private ChunkSkyLightSources emptyChunkSources;
 
     private SkyLightEngineMixin() {
         super(null, null);
@@ -51,14 +45,24 @@ public abstract class SkyLightEngineMixin extends LightEngine {
         throw new AssertionError();
     }
 
-    @Shadow
-    private ChunkSkyLightSources getChunkSources(int chunkX, int chunkZ) {
-        throw new AssertionError();
+    @Override
+    public SkyStorage boundlessheights$layers() {
+        return (SkyStorage) (Object) storage;
     }
 
-    @Unique
-    private SkyStorage boundlessheights$storage() {
-        return (SkyStorage) (Object) storage;
+    @Override
+    public void boundlessheights$removeSource(long blockNode, boolean isTop) {
+        enqueueDecrease(blockNode, isTop ? REMOVE_TOP_SKY_SOURCE_ENTRY : REMOVE_SKY_SOURCE_ENTRY);
+    }
+
+    @Override
+    public void boundlessheights$addSource(long blockNode) {
+        enqueueIncrease(blockNode, ADD_SKY_SOURCE_ENTRY);
+    }
+
+    @Override
+    public void boundlessheights$increase(long blockNode, long entry) {
+        enqueueIncrease(blockNode, entry);
     }
 
     /**
@@ -70,27 +74,8 @@ public abstract class SkyLightEngineMixin extends LightEngine {
      */
     @Overwrite
     private void removeSourcesBelow(int x, int z, int lowestSourceY, int worldBottomY) {
-        if (lowestSourceY <= worldBottomY) {
-            return;
-        }
-        SkyStorage layers = boundlessheights$storage();
-        int sectionX = SectionPos.blockToSectionCoord(x);
-        int sectionZ = SectionPos.blockToSectionCoord(z);
-        long column = SectionPos.getZeroNode(sectionX, sectionZ);
-        int startY = lowestSourceY - 1;
-        for (int sectionY = SectionPos.blockToSectionCoord(startY); sectionY != ColumnLayers.NONE_BELOW; sectionY = layers.boundlessheights$nextBelow(column, sectionY)) {
-            if (!layers.boundlessheights$stores(SectionPos.asLong(sectionX, sectionY, sectionZ))) {
-                continue;
-            }
-            int bottom = SectionPos.sectionToBlockCoord(sectionY);
-            for (int y = Math.min(bottom + 15, startY); y >= bottom; y--) {
-                long blockNode = BlockPos.asLong(x, y, z);
-                if (layers.boundlessheights$level(blockNode) != 15) {
-                    break;
-                }
-                layers.boundlessheights$setLevel(blockNode, 0);
-                enqueueDecrease(blockNode, y == startY ? REMOVE_TOP_SKY_SOURCE_ENTRY : REMOVE_SKY_SOURCE_ENTRY);
-            }
+        if (lowestSourceY > worldBottomY) {
+            new SkyColumnWalk(this, x, z).removeBelow(lowestSourceY);
         }
     }
 
@@ -100,30 +85,10 @@ public abstract class SkyLightEngineMixin extends LightEngine {
      */
     @Overwrite
     private void addSourcesAbove(int x, int z, int lowestSourceY, int worldBottomY) {
-        SkyStorage layers = boundlessheights$storage();
-        int sectionX = SectionPos.blockToSectionCoord(x);
-        int sectionZ = SectionPos.blockToSectionCoord(z);
-        long column = SectionPos.getZeroNode(sectionX, sectionZ);
         int neighbor = Math.max(
             Math.max(getLowestSourceY(x - 1, z, Integer.MIN_VALUE), getLowestSourceY(x + 1, z, Integer.MIN_VALUE)),
             Math.max(getLowestSourceY(x, z - 1, Integer.MIN_VALUE), getLowestSourceY(x, z + 1, Integer.MIN_VALUE)));
-        int startY = Math.max(lowestSourceY, worldBottomY);
-        for (int sectionY = SectionPos.blockToSectionCoord(startY); sectionY != ColumnLayers.NONE_ABOVE; sectionY = layers.boundlessheights$nextAbove(column, sectionY)) {
-            if (!layers.boundlessheights$stores(SectionPos.asLong(sectionX, sectionY, sectionZ))) {
-                continue;
-            }
-            int bottom = SectionPos.sectionToBlockCoord(sectionY);
-            for (int y = Math.max(bottom, startY); y <= bottom + 15; y++) {
-                long blockNode = BlockPos.asLong(x, y, z);
-                if (layers.boundlessheights$level(blockNode) == 15) {
-                    break;
-                }
-                layers.boundlessheights$setLevel(blockNode, 15);
-                if (y < neighbor || y == lowestSourceY) {
-                    enqueueIncrease(blockNode, ADD_SKY_SOURCE_ENTRY);
-                }
-            }
-        }
+        new SkyColumnWalk(this, x, z).addAbove(Math.max(lowestSourceY, worldBottomY), lowestSourceY, neighbor);
     }
 
     /**
@@ -132,21 +97,7 @@ public abstract class SkyLightEngineMixin extends LightEngine {
      */
     @Overwrite
     private int countEmptySectionsBelowIfAtBorder(long blockNode) {
-        int y = BlockPos.getY(blockNode);
-        if (SectionPos.sectionRelative(y) != 0) {
-            return 0;
-        }
-        int x = BlockPos.getX(blockNode);
-        int z = BlockPos.getZ(blockNode);
-        int localX = SectionPos.sectionRelative(x);
-        int localZ = SectionPos.sectionRelative(z);
-        if (localX != 0 && localX != 15 && localZ != 0 && localZ != 15) {
-            return 0;
-        }
-        SkyStorage layers = boundlessheights$storage();
-        int sectionY = SectionPos.blockToSectionCoord(y);
-        int below = layers.boundlessheights$nextBelow(SectionPos.getZeroNode(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z)), sectionY);
-        return Math.max(0, below == ColumnLayers.NONE_BELOW ? sectionY - layers.boundlessheights$bottom() : sectionY - below - 1);
+        return SkyColumnWalk.emptySectionsBelow(boundlessheights$layers(), blockNode);
     }
 
     /**
@@ -163,104 +114,18 @@ public abstract class SkyLightEngineMixin extends LightEngine {
         if (!crossedSectionEdge(direction, SectionPos.sectionRelative(x), SectionPos.sectionRelative(z))) {
             return;
         }
-        SkyStorage layers = boundlessheights$storage();
-        int sectionX = SectionPos.blockToSectionCoord(x);
-        int sectionZ = SectionPos.blockToSectionCoord(z);
-        long column = SectionPos.getZeroNode(sectionX, sectionZ);
         int fromSectionY = SectionPos.blockToSectionCoord(BlockPos.getY(toNode));
-        int lowest = fromSectionY - emptySectionsBelow;
-        for (int sectionY = layers.boundlessheights$nextBelow(column, fromSectionY); sectionY >= lowest && sectionY != ColumnLayers.NONE_BELOW; sectionY = layers.boundlessheights$nextBelow(column, sectionY)) {
-            if (!layers.boundlessheights$stores(SectionPos.asLong(sectionX, sectionY, sectionZ))) {
-                continue;
-            }
-            int bottom = SectionPos.sectionToBlockCoord(sectionY);
-            for (int y = bottom + 15; y >= bottom; y--) {
-                boundlessheights$spread(BlockPos.asLong(x, y, z), direction.getOpposite(), level, increase);
-            }
-        }
+        Direction from = direction.getOpposite();
+        new SkyColumnWalk(this, x, z).eachBlockBelow(fromSectionY, fromSectionY - emptySectionsBelow, blockNode -> boundlessheights$spread(blockNode, from, level, increase));
     }
 
     @Unique
     private void boundlessheights$spread(long blockNode, Direction from, int level, boolean increase) {
-        boundlessheights$storage().boundlessheights$setLevel(blockNode, increase ? level : 0);
+        boundlessheights$layers().boundlessheights$setLevel(blockNode, increase ? level : 0);
         if (!increase) {
             enqueueDecrease(blockNode, LightEngine.QueueEntry.decreaseSkipOneDirection(level, from));
         } else if (level > 1) {
             enqueueIncrease(blockNode, LightEngine.QueueEntry.increaseSkipOneDirection(level, true, from));
-        }
-    }
-
-    @Unique
-    private ChunkSkyLightSources boundlessheights$sources(int chunkX, int chunkZ) {
-        return Objects.requireNonNullElse(getChunkSources(chunkX, chunkZ), emptyChunkSources);
-    }
-
-    /**
-     * @author Dreyka Oas
-     * @reason Jump over empty sections
-     */
-    @Override
-    @Overwrite
-    public void setLightEnabled(ChunkPos pos, boolean enable) {
-        super.setLightEnabled(pos, enable);
-        if (!enable) {
-            return;
-        }
-        SkyStorage layers = boundlessheights$storage();
-        int chunkX = ChunkPlace.x(pos);
-        int chunkZ = ChunkPlace.z(pos);
-        long column = SectionPos.getZeroNode(chunkX, chunkZ);
-        int lowestOpen = SectionPos.blockToSectionCoord(boundlessheights$sources(chunkX, chunkZ).getHighestLowestSourceY() - 1) + 1;
-        for (int sectionY = layers.boundlessheights$nextBelow(column, Integer.MAX_VALUE); sectionY >= lowestOpen && sectionY != ColumnLayers.NONE_BELOW; sectionY = layers.boundlessheights$nextBelow(column, sectionY)) {
-            DataLayer layer = layers.boundlessheights$layerToWrite(SectionPos.asLong(chunkX, sectionY, chunkZ));
-            if (layer != null && layer.isEmpty()) {
-                layer.fill(15);
-            }
-        }
-    }
-
-    /**
-     * @author Dreyka Oas
-     * @reason Jump over empty sections
-     */
-    @Override
-    @Overwrite
-    public void propagateLightSources(ChunkPos pos) {
-        SkyStorage layers = boundlessheights$storage();
-        int chunkX = ChunkPlace.x(pos);
-        int chunkZ = ChunkPlace.z(pos);
-        long column = SectionPos.getZeroNode(chunkX, chunkZ);
-        layers.boundlessheights$enable(column, true);
-        SkyEdges sky = new SkyEdges(this::boundlessheights$sources, chunkX, chunkZ);
-        boolean open = true;
-        for (int sectionY = layers.boundlessheights$nextBelow(column, Integer.MAX_VALUE); open && sectionY != ColumnLayers.NONE_BELOW; sectionY = layers.boundlessheights$nextBelow(column, sectionY)) {
-            DataLayer layer = layers.boundlessheights$layerToWrite(SectionPos.asLong(chunkX, sectionY, chunkZ));
-            if (layer == null) {
-                continue;
-            }
-            int bottom = SectionPos.sectionToBlockCoord(sectionY);
-            open = false;
-            for (int index = 0; index < 256; index++) {
-                int edge = sky.at(index & 15, index >> 4);
-                if (edge <= bottom + 15) {
-                    boundlessheights$light(layer, SectionPos.of(chunkX, sectionY, chunkZ), index, sky);
-                    open |= edge < bottom;
-                }
-            }
-        }
-    }
-
-    /** Fills one column of a section with sky light down to its edge, and spreads it where a neighbour is darker. */
-    @Unique
-    private void boundlessheights$light(DataLayer layer, SectionPos section, int index, SkyEdges sky) {
-        int x = index & 15;
-        int z = index >> 4;
-        for (int y = section.maxBlockY(); y >= Math.max(section.minBlockY(), sky.at(x, z)); y--) {
-            layer.set(x, SectionPos.sectionRelative(y), z, 15);
-            long spread = sky.spreadFrom(x, y, z);
-            if (spread != 0) {
-                enqueueIncrease(BlockPos.asLong(section.minBlockX() + x, y, section.minBlockZ() + z), spread);
-            }
         }
     }
 }

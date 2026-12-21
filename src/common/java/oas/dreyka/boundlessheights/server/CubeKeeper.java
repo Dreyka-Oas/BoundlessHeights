@@ -37,9 +37,9 @@ final class CubeKeeper {
         ChunkPos pos = column.chunk().getPos();
         store.write(ChunkPlace.x(pos), cube.y(), ChunkPlace.z(pos), CubeData.write(level, column.chunk(), cube));
         cube.setUnsaved(false);
-        if (!column.isListed()) {
+        if (!column.stored().isListed()) {
             store.writeList(pos, column.stored().toIntArray());
-            column.setListed();
+            column.stored().setListed();
         }
     }
 

@@ -3,6 +3,7 @@ package oas.dreyka.boundlessheights.cube;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import oas.dreyka.boundlessheights.compat.Game;
 import oas.dreyka.boundlessheights.planet.WorldGround;
@@ -95,5 +96,17 @@ public class LevelCubes {
     /** Lowest height something can fall to before the void takes it. */
     public int voidHeight(int chunkX, int chunkZ) {
         return Game.minY(level);
+    }
+
+    /** The lowest planet, or the lowest cube known in the chunk and its eight neighbours when that one is lower. */
+    protected int lowestAround(int chunkX, int chunkZ) {
+        int lowest = SectionPos.blockToSectionCoord(ground.lowest());
+        for (int z = -1; z <= 1; z++) {
+            for (int x = -1; x <= 1; x++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX + x, chunkZ + z);
+                lowest = chunk == null ? lowest : CubeColumn.of(chunk).stored().lowest(lowest);
+            }
+        }
+        return SectionPos.sectionToBlockCoord(lowest);
     }
 }

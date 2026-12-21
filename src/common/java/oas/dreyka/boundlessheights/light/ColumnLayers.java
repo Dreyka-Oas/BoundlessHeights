@@ -2,6 +2,7 @@ package oas.dreyka.boundlessheights.light;
 
 import java.util.Arrays;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntPredicate;
 import oas.dreyka.boundlessheights.cube.SortedHeights;
 
 /**
@@ -40,5 +41,14 @@ public final class ColumnLayers {
         int place = Arrays.binarySearch(heights, sectionY);
         int next = (place >= 0 ? place : -place - 1) - 1;
         return next >= 0 ? heights[next] : NONE_BELOW;
+    }
+
+    /** The next height under this one that passes the test, or {@link #NONE_BELOW}. */
+    public int below(long column, int sectionY, IntPredicate test) {
+        int next = below(column, sectionY);
+        while (next != NONE_BELOW && !test.test(next)) {
+            next = below(column, next);
+        }
+        return next;
     }
 }

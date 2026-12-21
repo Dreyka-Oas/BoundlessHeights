@@ -56,7 +56,7 @@ public final class ColumnIndex {
     public static void read(CubeColumn column, CompoundTag tag) {
         if (tag.get(CUBES) instanceof IntArrayTag cubes) {
             for (int sectionY : cubes.getAsIntArray()) {
-                column.addStored(sectionY);
+                column.stored().add(sectionY);
             }
         }
         int[] sky = columns(tag, SKY);

@@ -53,7 +53,7 @@ final class CubeInstaller {
             if (next.data() != null) {
                 install(column, next.data());
             } else {
-                column.forgetStored(next.y());
+                column.stored().forget(next.y());
             }
         }
     }
