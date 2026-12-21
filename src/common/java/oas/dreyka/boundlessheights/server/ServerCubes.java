@@ -3,7 +3,6 @@ package oas.dreyka.boundlessheights.server;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.nio.file.Path;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -129,19 +128,6 @@ public final class ServerCubes extends LevelCubes {
 
     public void forgetColumn(ServerPlayer player, ChunkPos chunk) {
         viewers.forgetColumn(player, chunk);
-    }
-
-    /** Returns true when the change is in a cube, so the game's own code must not handle it. */
-    public boolean blockChanged(BlockPos pos) {
-        if (!isOutsideBlock(pos.getY())) {
-            return false;
-        }
-        sender.blockChanged(pos);
-        return true;
-    }
-
-    public void lightChanged(SectionPos pos) {
-        sender.light().changed(pos);
     }
 
     /** The void starts below the lowest planet and the lowest cube around, or nowhere when the ground never ends. */

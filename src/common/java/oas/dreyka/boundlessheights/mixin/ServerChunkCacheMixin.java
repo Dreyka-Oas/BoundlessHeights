@@ -23,7 +23,9 @@ public abstract class ServerChunkCacheMixin {
 
     @Inject(method = "blockChanged", at = @At("HEAD"), cancellable = true)
     private void boundlessheights$cubeChanged(BlockPos pos, CallbackInfo info) {
-        if (((ServerCubes) CubicLevel.of(level)).blockChanged(pos)) {
+        ServerCubes cubes = (ServerCubes) CubicLevel.of(level);
+        if (cubes.isOutsideBlock(pos.getY())) {
+            cubes.sender().blockChanged(pos);
             info.cancel();
         }
     }
@@ -32,7 +34,7 @@ public abstract class ServerChunkCacheMixin {
     private void boundlessheights$cubeLightChanged(LightLayer layer, SectionPos pos, CallbackInfo info) {
         ServerCubes cubes = (ServerCubes) CubicLevel.of(level);
         if (cubes != null && cubes.isOutside(pos.y())) {
-            level.getServer().execute(() -> cubes.lightChanged(pos));
+            level.getServer().execute(() -> cubes.sender().light().changed(pos));
         }
     }
 }
