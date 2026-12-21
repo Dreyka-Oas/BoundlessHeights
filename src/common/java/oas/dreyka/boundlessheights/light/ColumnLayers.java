@@ -2,6 +2,7 @@ package oas.dreyka.boundlessheights.light;
 
 import java.util.Arrays;
 import java.util.concurrent.ConcurrentHashMap;
+import oas.dreyka.boundlessheights.cube.SortedHeights;
 
 /**
  * Heights of the sections that hold sky light, per column, in order.
@@ -17,30 +18,13 @@ public final class ColumnLayers {
     private final ConcurrentHashMap<Long, int[]> columns = new ConcurrentHashMap<>();
 
     public void add(long column, int sectionY) {
-        columns.merge(column, new int[] {sectionY}, (heights, added) -> {
-            int place = Arrays.binarySearch(heights, added[0]);
-            if (place >= 0) {
-                return heights;
-            }
-            int[] next = Arrays.copyOf(heights, heights.length + 1);
-            System.arraycopy(heights, -place - 1, next, -place, heights.length + place + 1);
-            next[-place - 1] = added[0];
-            return next;
-        });
+        columns.compute(column, (key, heights) -> SortedHeights.with(heights == null ? EMPTY : heights, sectionY));
     }
 
     public void remove(long column, int sectionY) {
         columns.computeIfPresent(column, (key, heights) -> {
-            int place = Arrays.binarySearch(heights, sectionY);
-            if (place < 0) {
-                return heights;
-            }
-            if (heights.length == 1) {
-                return null;
-            }
-            int[] next = Arrays.copyOf(heights, heights.length - 1);
-            System.arraycopy(heights, place + 1, next, place, next.length - place);
-            return next;
+            int[] next = SortedHeights.without(heights, sectionY);
+            return next.length == 0 ? null : next;
         });
     }
 

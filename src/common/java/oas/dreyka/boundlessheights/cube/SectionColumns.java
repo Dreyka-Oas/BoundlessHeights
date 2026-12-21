@@ -1,7 +1,6 @@
 package oas.dreyka.boundlessheights.cube;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import java.util.Arrays;
 
 /**
  * Heights of the sections in use, per chunk, lowest first. An array is replaced, never edited, so a visitor may add or
@@ -18,31 +17,16 @@ public final class SectionColumns {
     }
 
     public void add(int x, int y, int z) {
-        long key = ChunkPlace.key(x, z);
-        int[] heights = heights(x, z);
-        int place = Arrays.binarySearch(heights, y);
-        if (place < 0) {
-            int[] next = Arrays.copyOf(heights, heights.length + 1);
-            System.arraycopy(heights, -place - 1, next, -place, heights.length + place + 1);
-            next[-place - 1] = y;
-            columns.put(key, next);
-        }
+        columns.put(ChunkPlace.key(x, z), SortedHeights.with(heights(x, z), y));
     }
 
     public void remove(int x, int y, int z) {
-        long key = ChunkPlace.key(x, z);
-        int[] heights = heights(x, z);
-        int place = Arrays.binarySearch(heights, y);
-        if (place < 0) {
-            return;
+        int[] next = SortedHeights.without(heights(x, z), y);
+        if (next.length == 0) {
+            columns.remove(ChunkPlace.key(x, z));
+        } else {
+            columns.put(ChunkPlace.key(x, z), next);
         }
-        if (heights.length == 1) {
-            columns.remove(key);
-            return;
-        }
-        int[] next = Arrays.copyOf(heights, heights.length - 1);
-        System.arraycopy(heights, place + 1, next, place, next.length - place);
-        columns.put(key, next);
     }
 
     public int[] heights(int x, int z) {
