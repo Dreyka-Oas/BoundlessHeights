@@ -23,6 +23,8 @@ import oas.dreyka.boundlessheights.cube.ChunkPlace;
  */
 public final class CubeStore implements AutoCloseable {
     private static final String CUBES = "cubes";
+    /** Ending of the game's own region files. */
+    private static final String REGION = ".mca";
 
     private final Path folder;
     private final RegionFiles cubes;
@@ -103,11 +105,11 @@ public final class CubeStore implements AutoCloseable {
     }
 
     private Path cubeFile(int x, int y, int z) {
-        return folder.resolve("y." + (y >> 2)).resolve("r." + (x >> 4) + "." + (z >> 4) + ".mca");
+        return folder.resolve("y." + (y >> 2)).resolve("r." + (x >> 4) + "." + (z >> 4) + REGION);
     }
 
     private Path listFile(ChunkPos chunk) {
-        return folder.resolve("columns").resolve("r." + (ChunkPlace.x(chunk) >> 5) + "." + (ChunkPlace.z(chunk) >> 5) + ".mca");
+        return folder.resolve("columns").resolve("r." + (ChunkPlace.x(chunk) >> 5) + "." + (ChunkPlace.z(chunk) >> 5) + REGION);
     }
 
     /** The game stores 32 x 32 chunks per file; two bits of the height take the place of the fifth bit of x and z. */

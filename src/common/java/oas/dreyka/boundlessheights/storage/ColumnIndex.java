@@ -16,6 +16,9 @@ import oas.dreyka.boundlessheights.cube.WideHeightmap;
 public final class ColumnIndex {
     /** Name of the mod's part in the chunk file. */
     public static final String KEY = "boundlessheights";
+    private static final String SKY = "sky";
+    private static final String CUBES = "cubes";
+    private static final String HEIGHTS = "heights";
 
     private ColumnIndex() {
     }
@@ -27,8 +30,8 @@ public final class ColumnIndex {
             return null;
         }
         CompoundTag tag = new CompoundTag();
-        tag.putIntArray("cubes", column.stored().toIntArray());
-        tag.putIntArray("sky", sky.clone());
+        tag.putIntArray(CUBES, column.stored().toIntArray());
+        tag.putIntArray(SKY, sky.clone());
         CompoundTag heights = new CompoundTag();
         for (Map.Entry<Heightmap.Types, Heightmap> entry : column.chunk().getHeightmaps()) {
             int[] values = ((WideHeightmap) entry.getValue()).boundlessheights$wide();
@@ -36,7 +39,7 @@ public final class ColumnIndex {
                 heights.putIntArray(entry.getKey().getSerializationKey(), values.clone());
             }
         }
-        tag.put("heights", heights);
+        tag.put(HEIGHTS, heights);
         return tag;
     }
 
@@ -51,18 +54,18 @@ public final class ColumnIndex {
     }
 
     public static void read(CubeColumn column, CompoundTag tag) {
-        if (tag.get("cubes") instanceof IntArrayTag cubes) {
+        if (tag.get(CUBES) instanceof IntArrayTag cubes) {
             for (int sectionY : cubes.getAsIntArray()) {
                 column.addStored(sectionY);
             }
         }
-        int[] sky = columns(tag, "sky");
+        int[] sky = columns(tag, SKY);
         if (sky == null) {
             return;
         }
         column.widen();
         column.setSky(sky);
-        if (tag.get("heights") instanceof CompoundTag heights) {
+        if (tag.get(HEIGHTS) instanceof CompoundTag heights) {
             for (Map.Entry<Heightmap.Types, Heightmap> entry : column.chunk().getHeightmaps()) {
                 int[] values = columns(heights, entry.getKey().getSerializationKey());
                 if (values != null) {
