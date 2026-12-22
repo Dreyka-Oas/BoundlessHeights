@@ -6,6 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import oas.dreyka.boundlessheights.BoundlessHeights;
 import oas.dreyka.boundlessheights.cube.CubicLevel;
 import oas.dreyka.boundlessheights.cube.pos.WidePos;
+import oas.dreyka.boundlessheights.net.message.AirMessage;
 import oas.dreyka.boundlessheights.net.message.ColumnMessage;
 import oas.dreyka.boundlessheights.net.message.CubeMessage;
 import oas.dreyka.boundlessheights.net.message.HomeMessage;
@@ -57,5 +58,6 @@ public final class ClientMessages {
         receivers.on(CubeMessage.KIND, ClientCubes::onCube);
         receivers.on(LightMessage.KIND, ClientCubes::onLight);
         receivers.on(ForgetMessage.KIND, ClientCubes::onForget);
+        receivers.on(AirMessage.KIND, (cubes, message) -> ClientAir.show(message));
     }
 }

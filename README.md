@@ -69,6 +69,10 @@ Open them with `/oas boundlessheights` or the OAS button of the pause menu. On a
 | `sunGravity`, `moonGravity`, `spaceGravity` | 100, 16, 100 | How strongly things fall there, in percent |
 | `sunBurns` | true | The Sun sets fire to creatures and players |
 | `sunSnows`, `moonSnows` | false | The weather of the world reaches them, as snow |
+| `air`, `airTop` | true, 1000 | No air in space, on the Sun, on the Moon, and from that height up on the world's own ground |
+| `airSeconds`, `airDamage` | 30, 2 | How long a player lasts without air, then the damage each second |
+| `playersSuffocate`, `creaturesSuffocate` | true | Who needs air. Creative and spectator players never do |
+| `plantsNeedAir`, `fireNeedsAir` | true | Without air plants die, and no plant, fire or torch can be placed |
 | `weatherTop` | 192 | Height of the clouds: nothing rains or snows from there up |
 | `viewWidth`, `viewHeight` | 0, 8 | How far players see, sideways in chunks and up and down in cubes; a width of 0 keeps the setting of the game |
 | `simulationWidth`, `simulationHeight` | 0, 8 | How far creatures, plants and machines live, counted the same way |

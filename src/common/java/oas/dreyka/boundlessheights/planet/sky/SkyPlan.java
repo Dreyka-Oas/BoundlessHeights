@@ -97,6 +97,11 @@ public record SkyPlan(Ball sun, Ball moon, int spaceGravity, int weatherTop) {
             }
 
             @Override
+            public boolean air() {
+                return space.air();
+            }
+
+            @Override
             public float rain(Level level, float normal) {
                 return space.rain(level, normal);
             }

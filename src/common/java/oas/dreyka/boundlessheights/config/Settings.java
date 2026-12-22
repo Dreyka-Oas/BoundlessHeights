@@ -38,6 +38,16 @@ public final class Settings {
     private static final OptionGroup WEATHER = OPTIONS.rules("weather");
     private static final IntOption WEATHER_TOP = WEATHER.integer("weatherTop", SkyPlan.CLOUD_HEIGHT, -FARTHEST_WEATHER, FARTHEST_WEATHER);
 
+    private static final OptionGroup AIR = OPTIONS.rules("air");
+    private static final BoolOption AIR_MATTERS = AIR.bool("air", true);
+    private static final IntOption AIR_TOP = AIR.integer("airTop", 1000, -FARTHEST_WEATHER, FARTHEST_WEATHER);
+    private static final IntOption AIR_SECONDS = AIR.integer("airSeconds", 30, 1, 3600);
+    private static final IntOption AIR_DAMAGE = AIR.integer("airDamage", 2, 0, 1000);
+    private static final BoolOption PLAYERS_SUFFOCATE = AIR.bool("playersSuffocate", true);
+    private static final BoolOption CREATURES_SUFFOCATE = AIR.bool("creaturesSuffocate", true);
+    private static final BoolOption PLANTS_NEED_AIR = AIR.bool("plantsNeedAir", true);
+    private static final BoolOption FIRE_NEEDS_AIR = AIR.bool("fireNeedsAir", true);
+
     /** What the picture of the game can hold above and below the eyes. */
     public static final int HIGHEST_VIEW = 24;
     public static final int WIDEST_VIEW = 32;
@@ -73,6 +83,41 @@ public final class Settings {
     /** Read once, when a world opens. */
     public static SkyPlan sky() {
         return new SkyPlan(SUN.read(), MOON.read(), SPACE_GRAVITY.get(), WEATHER_TOP.get());
+    }
+
+    public static boolean airMatters() {
+        return AIR_MATTERS.get();
+    }
+
+    /** Height from which the ground of the world itself has no air left. */
+    public static int airTop() {
+        return AIR_TOP.get();
+    }
+
+    /** How long a player lasts without air. */
+    public static int airSeconds() {
+        return AIR_SECONDS.get();
+    }
+
+    /** Hearts lost each second without air, in half hearts. */
+    public static int airDamage() {
+        return AIR_DAMAGE.get();
+    }
+
+    public static boolean playersSuffocate() {
+        return PLAYERS_SUFFOCATE.get();
+    }
+
+    public static boolean creaturesSuffocate() {
+        return CREATURES_SUFFOCATE.get();
+    }
+
+    public static boolean plantsNeedAir() {
+        return PLANTS_NEED_AIR.get();
+    }
+
+    public static boolean fireNeedsAir() {
+        return FIRE_NEEDS_AIR.get();
     }
 
     public static boolean sunBurns() {

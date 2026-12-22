@@ -24,6 +24,11 @@ public interface Surroundings {
         public float rain(Level level, float normal) {
             return 0;
         }
+
+        @Override
+        public boolean air() {
+            return false;
+        }
     };
 
     /** Biome of a block, or null to keep the one the game made there. */
@@ -34,6 +39,11 @@ public interface Surroundings {
     /** How strongly things are pulled down: 1 = as usual, 0.16 = like on the Moon, 0 = they float. */
     default double gravity() {
         return 1;
+    }
+
+    /** Can one breathe there? Without air creatures suffocate, plants die and fire goes out. */
+    default boolean air() {
+        return true;
     }
 
     /** Is it so hot that creatures catch fire there? Those fire never hurts are left alone. */

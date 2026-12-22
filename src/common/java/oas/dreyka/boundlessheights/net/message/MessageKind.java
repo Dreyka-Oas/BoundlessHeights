@@ -8,6 +8,6 @@ import net.minecraft.network.FriendlyByteBuf;
 public record MessageKind<T extends Message>(String name, Class<T> type, Function<FriendlyByteBuf, T> reader) {
     /** All those sent while playing; {@link HelloMessage} comes before. */
     public static List<MessageKind<?>> inGame() {
-        return List.of(HomeMessage.KIND, ColumnMessage.KIND, CubeMessage.KIND, LightMessage.KIND, ForgetMessage.KIND);
+        return List.of(HomeMessage.KIND, ColumnMessage.KIND, CubeMessage.KIND, LightMessage.KIND, ForgetMessage.KIND, AirMessage.KIND);
     }
 }

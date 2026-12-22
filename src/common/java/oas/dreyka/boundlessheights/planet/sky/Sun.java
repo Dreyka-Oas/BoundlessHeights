@@ -67,6 +67,11 @@ public final class Sun extends RoundPlanet {
     }
 
     @Override
+    public boolean air() {
+        return false;
+    }
+
+    @Override
     public double gravity() {
         return gravity;
     }

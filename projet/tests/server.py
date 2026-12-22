@@ -227,6 +227,7 @@ def first_visit(s, check):
     check("nether ground goes down", not s.block(5, -300, 5, "minecraft:air", "the_nether") or not s.block(9, -310, 9, "minecraft:air", "the_nether"))
     check("nothing under the end", s.block(9, -300, 9, "minecraft:air", "the_end"))
     weather_under_clouds(s, check)
+    air(s, check)
 
 
 def enderman_jumps(s, check):
@@ -314,6 +315,39 @@ def weather_under_clouds(s, check):
     s.say("weather clear")
     s.say("time set noon")
     s.ticks(200)
+
+
+def air(s, check):
+    """The same things near the ground and above the air: they live below, and die or cannot stay above."""
+    low, high = 90, 150
+    for rule in ("doDaylightCycle false", "advance_time false", "doWeatherCycle false", "advance_weather false", "weather clear", "time set noon"):
+        s.say(("gamerule " if "false" in rule else "") + rule)
+    for left in (160, 192):
+        s.ask(f"forceload add {left} 96 {left + 15} 111", r"force loaded|Marked")
+    s.ticks(60)
+    for y, left in ((low, 160), (high, 192)):
+        s.ask(f"fill {left} {y} 96 {left + 15} {y} 111 minecraft:stone", "filled")
+        s.ask(f"fill {left} {y + 1} 96 {left + 15} {y + 12} 111 minecraft:air", r"filled|No blocks")
+        s.put(left + 1, y, 97, "minecraft:grass_block")
+        s.put(left + 3, y, 97, "minecraft:sand")
+        s.put(left + 3, y + 1, 97, "minecraft:cactus")
+        s.put(left + 5, y, 97, "minecraft:netherrack")
+        s.put(left + 5, y + 1, 97, "minecraft:fire")
+        for name, kind, x in (("cow", "cow", 8), ("stand", "armor_stand", 12)):
+            s.ask(f"summon minecraft:{kind} {left + x}.5 {y + 1} 104.5 {{Tags:[{name}{y}]}}", "Summoned")
+    s.say("gamerule randomTickSpeed 1000")
+    s.say("gamerule random_tick_speed 1000")
+    check("air: grass turns to dirt above it", s.soon(lambda: s.block(193, high, 97, "minecraft:dirt"), 60))
+    check("air: a plant dies above it", s.soon(lambda: not s.block(195, high + 1, 97, "minecraft:cactus"), 60))
+    check("air: a fire goes out above it", s.soon(lambda: s.block(197, high + 1, 97, "minecraft:air"), 60))
+    check("air: a creature dies above it", s.soon(lambda: s.passes(f"unless entity @e[tag=cow{high}]"), 60))
+    check("air: an armor stand needs none", s.passes(f"if entity @e[tag=stand{high}]"))
+    s.say("gamerule randomTickSpeed 3")
+    s.say("gamerule random_tick_speed 3")
+    check("air: grass stays below", s.block(161, low, 97, "minecraft:grass_block"))
+    check("air: a fire burns below", s.block(165, low + 1, 97, "minecraft:fire"))
+    check("air: a plant lives below", s.block(163, low + 1, 97, "minecraft:cactus"))
+    check("air: a creature lives below", s.passes(f"if entity @e[tag=cow{low}]"))
 
 
 def rock(s, x, y, z, height=16):
@@ -457,7 +491,7 @@ def test(cell, planets):
     size = planet_files(folder)
     if not planets:
         settings_file(folder).parent.mkdir(parents=True)
-        settings_file(folder).write_text('{"homeWidth": 0}')
+        settings_file(folder).write_text('{"homeWidth": 0, "airTop": 100}')
     lines = []
     for visit in (1, 2, 3) if planets else (1, 2):
         if visit == 3:

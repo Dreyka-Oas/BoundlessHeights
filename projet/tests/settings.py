@@ -13,7 +13,7 @@ from client import wait_for_room
 DEFAULTS = {"homeWidth": 100000, "generateBelow": True, "openBedrock": True, "deepCaves": True, "deepOres": True,
             "caveSize": 100, "deepLava": True, "oreAmount": 100, "earth": True, "spaceGravity": 100,
             "sun": True, "sunX": -60000, "sunY": 2000, "sunZ": 0, "sunRadius": 1500, "sunGravity": 100, "sunBurns": True,
-            "moon": True, "moonX": 60000, "moonY": 2000, "moonZ": 0, "moonRadius": 500, "moonGravity": 16, "moonSnows": False, "sunSnows": False, "weatherTop": 192, "keepSeconds": 10,
+            "moon": True, "moonX": 60000, "moonY": 2000, "moonZ": 0, "moonRadius": 500, "moonGravity": 16, "moonSnows": False, "sunSnows": False, "weatherTop": 192, "air": True, "airTop": 1000, "airSeconds": 30, "airDamage": 2, "playersSuffocate": True, "creaturesSuffocate": True, "plantsNeedAir": True, "fireNeedsAir": True, "keepSeconds": 10,
             "sameHeight": False, "viewWidth": 0, "viewHeight": 8, "simulationWidth": 0, "simulationHeight": 8, "cubesPerTick": 48}
 ORES = ("coal", "iron", "copper", "gold", "redstone", "lapis", "diamond", "emerald")
 
