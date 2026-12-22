@@ -1,6 +1,6 @@
-# Boundless Heights
+# Boundless Cosmos
 
-Minecraft loads its world piece by piece sideways, never in height. Boundless Heights does it in height too: build as high as you like, dig as deep as you like, and only what is near you costs anything.
+Minecraft loads its world piece by piece sideways, never in height. Boundless Cosmos does it in height too: build as high as you like, dig as deep as you like, and only what is near you costs anything.
 
 ## No ceiling, no floor
 
@@ -26,11 +26,11 @@ How far you see and how far the world lives are set apart, in width and in heigh
 
 ## Settings
 
-Open them with `/oas boundlessheights` or the OAS button of the pause menu, in English or in French. On a server they belong to operators. The file is `config/oas/boundlessheights/boundlessheights.json`.
+Open them with `/oas boundlesscosmos` or the OAS button of the pause menu, in English or in French. On a server they belong to operators. The file is `config/oas/boundlesscosmos/boundlesscosmos.json`.
 
 ## For mod makers
 
-Other mods can add their own planets to the same world, each with its ground, biomes, weather and gravity, or take away the ones that are there. The [README](https://github.com/Dreyka-Oas/BoundlessHeights#adding-a-planet-from-another-mod) has a whole planet in forty lines.
+Other mods can add their own planets to the same world, each with its ground, biomes, weather and gravity, or take away the ones that are there. The [README](https://github.com/Dreyka-Oas/BoundlessCosmos#adding-a-planet-from-another-mod) has a whole planet in forty lines.
 
 ## Before you install
 
@@ -43,4 +43,4 @@ What to know first:
 
 ## Links
 
-[Report a problem](https://github.com/Dreyka-Oas/BoundlessHeights/issues) in English or in French. [Source code](https://github.com/Dreyka-Oas/BoundlessHeights). Support the author on [Patreon](https://www.patreon.com/DreykaOas).
+[Report a problem](https://github.com/Dreyka-Oas/BoundlessCosmos/issues) in English or in French. [Source code](https://github.com/Dreyka-Oas/BoundlessCosmos). Support the author on [Patreon](https://www.patreon.com/DreykaOas).

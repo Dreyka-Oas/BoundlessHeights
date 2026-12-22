@@ -19,7 +19,7 @@ body:
   - type: input
     id: mods
     attributes:
-      label: Boundless Heights version and other mods / Version de Boundless Heights et autres mods
+      label: Boundless Cosmos version and other mods / Version de Boundless Cosmos et autres mods
     validations:
       required: true
   - type: textarea

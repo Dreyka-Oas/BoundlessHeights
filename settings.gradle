@@ -15,7 +15,7 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'boundlessheights'
+rootProject.name = 'boundlesscosmos'
 
 // One project per folder versions/<loader>/<minecraft>, named <loader>-<minecraft>. The folder holds only the numbers
 // of that version, the build itself is shared by every version of a loader.

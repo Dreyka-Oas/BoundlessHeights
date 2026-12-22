@@ -13,7 +13,7 @@ METADATA = {"fabric": "fabric.mod.json", "neoforge": "META-INF/neoforge.mods.tom
 def faults(cell):
     p = properties(cell)
     loader, version = p["loader"], p["minecraft_version"]
-    jar = zipfile.ZipFile(ROOT / f"build/jars/boundlessheights-{cell}-{p['mod_version']}.jar")
+    jar = zipfile.ZipFile(ROOT / f"build/jars/boundlesscosmos-{cell}-{p['mod_version']}.jar")
     names = set(jar.namelist())
     found = [f"no {name}" for name in ("logo.png", "LICENSE", METADATA[loader]) if name not in names]
     text = jar.read(METADATA[loader]).decode()
@@ -34,7 +34,7 @@ def faults(cell):
             found.append("oldest loader not the one of the cell")
     else:
         tomllib.loads(text)
-    english, french = (json.loads(jar.read(f"assets/boundlessheights/lang/{name}.json")) for name in ("en_us", "fr_fr"))
+    english, french = (json.loads(jar.read(f"assets/boundlesscosmos/lang/{name}.json")) for name in ("en_us", "fr_fr"))
     if english.keys() != french.keys() or not all([*english.values(), *french.values()]):
         found.append(f"texts missing: {sorted(english.keys() ^ french.keys())}")
     return found

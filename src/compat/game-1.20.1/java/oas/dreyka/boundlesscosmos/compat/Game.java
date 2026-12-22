@@ -1,0 +1,117 @@
+package oas.dreyka.boundlesscosmos.compat;
+
+import com.mojang.serialization.Codec;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.concurrent.Executor;
+import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.storage.RegionFile;
+import net.minecraft.world.level.lighting.LightEngine;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import oas.dreyka.boundlesscosmos.BoundlessCosmos;
+import oas.dreyka.boundlesscosmos.light.LightWaiting;
+
+/** What Minecraft 1.20.1 calls differently from the others. */
+public final class Game {
+    /** Class and method that move whoever eats a chorus fruit. */
+    public static final String CHORUS_JUMP = "net.minecraft.world.item.ChorusFruitItem";
+    public static final String CHORUS_JUMP_METHOD = "finishUsingItem";
+    private static final Codec<PalettedContainer<BlockState>> BLOCK_STATES = PalettedContainer.codecRW(
+        Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES, Blocks.AIR.defaultBlockState());
+
+    /** Method of the world that tells whether rain falls on a block. */
+    public static final String RAIN_CHECK = "isRainingAt";
+
+    private Game() {
+    }
+
+    public static ResourceLocation id(String path) {
+        return new ResourceLocation(BoundlessCosmos.MOD_ID, path);
+    }
+
+    public static Executor workers() {
+        return Util.backgroundExecutor();
+    }
+
+    public static int minY(LevelHeightAccessor world) {
+        return world.getMinBuildHeight();
+    }
+
+    public static LevelChunkSection emptySection(Level level) {
+        return new LevelChunkSection(level.registryAccess().registryOrThrow(Registries.BIOME));
+    }
+
+    public static Codec<PalettedContainer<BlockState>> blockStates(Level level) {
+        return BLOCK_STATES;
+    }
+
+    public static int lightDampening(BlockState state) {
+        return state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+    }
+
+    public static VoxelShape occlusionShape(BlockState state, Direction side) {
+        return LightEngine.getOcclusionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, state, side);
+    }
+
+    /** Null when the type of the block entity is not known any more. */
+    public static BlockEntity loadEntity(BlockPos pos, BlockState state, CompoundTag tag, Level level) {
+        return BlockEntity.loadStatic(pos, state, tag);
+    }
+
+    public static CompoundTag savedData(LevelChunk chunk, BlockPos pos) {
+        return chunk.getBlockEntityNbtForSaving(pos);
+    }
+
+    /** What players see of a block entity. */
+    public static CompoundTag shownData(BlockEntity entity) {
+        return entity.getUpdateTag();
+    }
+
+    public static void receiveData(BlockEntity entity, CompoundTag data, Level level) {
+        entity.load(data);
+    }
+
+    public static RegionFile openRegion(Level level, String worldName, Path file, Path folder) throws IOException {
+        return new RegionFile(file, folder, false);
+    }
+
+    /** Runs the action, on the light thread, once the light work already asked around the chunk is done. */
+    public static void afterLight(ServerLevel level, int x, int z, Runnable action) {
+        ((LightWaiting) level.getLightEngine()).boundlesscosmos$afterWork(new ChunkPos(x, z), action);
+    }
+
+    /** Has this player been sent the chunk? */
+    public static boolean hasChunk(ServerPlayer player, int x, int z) {
+        SectionPos at = player.getLastSectionPos();
+        return ChunkMap.isChunkInRange(x, z, at.x(), at.z(), player.serverLevel().getServer().getPlayerList().getViewDistance());
+    }
+
+    public static int viewDistance(ServerPlayer player) {
+        return Integer.MAX_VALUE;
+    }
+
+    /** Is this chunk kept loaded by a command? */
+    public static boolean isForced(ServerLevel level, long chunk) {
+        return level.getForcedChunks().contains(chunk);
+    }
+}

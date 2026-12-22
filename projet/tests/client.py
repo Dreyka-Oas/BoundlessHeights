@@ -71,7 +71,7 @@ def wait_for_room(threads, seconds=900):
 class Game:
     def __init__(self, cell, others, jars="build/jars"):
         self.loader, self.version = cell.split("-", 1)
-        jar = next((ROOT / jars).glob(f"boundlessheights-{cell}-*.jar"))
+        jar = next((ROOT / jars).glob(f"boundlesscosmos-{cell}-*.jar"))
         self.mods = [str(jar), *others]
         self.failed = []
 
@@ -132,7 +132,7 @@ class Game:
 
     def reopen(self):
         """Stops the closed game and opens the same world again, even when another session took the folder it was in."""
-        with tempfile.TemporaryDirectory(prefix="boundlessheights-") as aside:
+        with tempfile.TemporaryDirectory(prefix="boundlesscosmos-") as aside:
             first, name = self.folder(), self.world().name
             kept = shutil.copytree(self.world(), pathlib.Path(aside) / name)
             mcweb("stop")

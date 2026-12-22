@@ -226,7 +226,7 @@ def distances(game):
 
 def set_settings(game, **values):
     """Writes the settings of the running game, which reads them again by itself. One left out would keep its value."""
-    file = game.folder() / "config/oas/boundlessheights/boundlessheights.json"
+    file = game.folder() / "config/oas/boundlesscosmos/boundlesscosmos.json"
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(DEFAULTS | values))
     time.sleep(3)

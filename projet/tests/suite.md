@@ -37,7 +37,7 @@ needed. A bug found later becomes a new check here. Results go in `results.md`.
 | 14 | Settings untouched | `settings.py` | File and explanation written, every default has its effect | file, `fill ... replace` |
 | 15 | Settings changed | `settings.py` | Width, bedrock, ores, caves, ground follow | the same |
 | 16 | Settings wrong or unreadable | `settings.py` | Repaired or put aside, the server starts | file, `backup` folder |
-| 17 | Settings screen | by hand in mcweb: `/oas boundlessheights` | Names in French and English, a change reaches the file | picture, file |
+| 17 | Settings screen | by hand in mcweb: `/oas boundlesscosmos` | Names in French and English, a change reaches the file | picture, file |
 | 18 | Player without the mod | `together.py` | Turned away with a sentence they can read | log of the server, picture |
 | 19 | Several players | `together.py` | Each sees what changes far up, also after having been far down; the widths of the settings win over `server.properties` | `if loaded`, pictures |
 | 25 | Server without the mod | `together.py` | A player with the mod joins it and plays as usual | `if entity`, picture |

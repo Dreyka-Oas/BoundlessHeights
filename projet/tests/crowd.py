@@ -119,7 +119,7 @@ class Player:
         elif packet == 2:
             self.send(3)
             self.state = "configuration"
-            self.send(2, text("minecraft:register") + b"\0".join(f"boundlessheights:{name}".encode() for name in CHANNELS))
+            self.send(2, text("minecraft:register") + b"\0".join(f"boundlesscosmos:{name}".encode() for name in CHANNELS))
             self.send(0, text("fr_fr") + bytes([4]) + number(0) + b"\1\x7f" + number(1) + b"\0\1")
         elif packet == 0:
             self.lost = body.read().decode(errors="replace")
@@ -168,7 +168,7 @@ class Player:
             self.lost = body.read().decode(errors="replace")
 
     def message(self, body):
-        if body.read(read_number(body)) != b"boundlessheights:cube":
+        if body.read(read_number(body)) != b"boundlesscosmos:cube":
             return
         cube = tuple(read_number(body) for _ in range(3))
         self.cubes.add(cube)
@@ -349,7 +349,7 @@ if __name__ == "__main__":
     server.SERVERS = server.SERVERS.parent / "crowd"
     command, folder, old = server.prepare(CELL, False)
     if not modded:
-        for jar in (folder / "mods").glob("boundlessheights-*.jar"):
+        for jar in (folder / "mods").glob("boundlesscosmos-*.jar"):
             jar.unlink()
     with open(folder / "server.properties", "a") as properties:
         properties.write(f"server-port={PORT}\nmax-players=200\nallow-flight=true\nspawn-monsters=true\n")

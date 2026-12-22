@@ -1,0 +1,16 @@
+package oas.dreyka.boundlesscosmos.mixin;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import net.minecraft.world.level.ChunkPos;
+import oas.dreyka.boundlesscosmos.cube.pos.WidePos;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+/** The game makes no chunk past 33 million blocks; the last one is now where positions stop. */
+@Mixin(ChunkPos.class)
+public abstract class ChunkLimitMixin {
+    @ModifyExpressionValue(method = "<clinit>", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/SectionPos;blockToSectionCoord(I)I"))
+    private static int boundlesscosmos$lastChunk(int normal) {
+        return WidePos.SECTION_LIMIT;
+    }
+}

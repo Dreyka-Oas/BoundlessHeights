@@ -1,13 +1,13 @@
 modLoader="javafml"
 loaderVersion="[1,)"
 license="${mod_license}"
-issueTrackerURL="https://github.com/Dreyka-Oas/BoundlessHeights/issues"
+issueTrackerURL="https://github.com/Dreyka-Oas/BoundlessCosmos/issues"
 
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-displayURL="https://github.com/Dreyka-Oas/BoundlessHeights"
+displayURL="https://github.com/Dreyka-Oas/BoundlessCosmos"
 logoFile="logo.png"
 logoBlur=false
 authors="${mod_authors}"

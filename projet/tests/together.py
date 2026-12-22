@@ -46,7 +46,7 @@ class Player:
 def start(cell, name, with_mod=True):
     command, folder, old = server.prepare(cell, False)
     if not with_mod:
-        for jar in (folder / "mods").glob("boundlessheights-*.jar"):
+        for jar in (folder / "mods").glob("boundlesscosmos-*.jar"):
             jar.unlink()
     running = server.Server(command, folder, folder / f"{name}.log", old)
     if not running.wait(r"Done \(", 300):
@@ -151,7 +151,7 @@ def server_without_mod(cell, player, jar, check):
 if __name__ == "__main__":
     cell, pictures = sys.argv[1], pathlib.Path(sys.argv[2])
     pictures.mkdir(parents=True, exist_ok=True)
-    jar = next((ROOT / "build/jars").glob(f"boundlessheights-{cell}-*.jar"))
+    jar = next((ROOT / "build/jars").glob(f"boundlesscosmos-{cell}-*.jar"))
     players = [Player("Testeur", 61, pictures), Player("Invite", 62, pictures)]
     bad = []
 

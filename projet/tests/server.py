@@ -20,7 +20,7 @@ from client import wait_for_room
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HOME = pathlib.Path.home() if (pathlib.Path.home() / ".local/share/mcweb").exists() else pathlib.Path("/home/dreykaoas")
-SERVERS = pathlib.Path("/root/.cache/boundlessy/servers")
+SERVERS = pathlib.Path("/root/.cache/boundlesscosmos/servers")
 INSTALLERS = HOME / ".local/share/mcweb/installers"
 FABRIC_API = pathlib.Path("/root/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-api")
 GUARD = HOME / ".claude/skills/resource-guard/scripts/guard.py"
@@ -449,12 +449,12 @@ def prepare(cell, planets):
 
 
 def settings_file(folder):
-    return folder / "config/oas/boundlessheights/boundlessheights.json"
+    return folder / "config/oas/boundlesscosmos/boundlesscosmos.json"
 
 
 def planet_files(folder):
     """Where the size of the planet is remembered: the folder changed with 26.1."""
-    return [folder / "world" / path / "boundlessheights/planet.properties" for path in (".", "dimensions/minecraft/overworld")]
+    return [folder / "world" / path / "boundlesscosmos/planet.properties" for path in (".", "dimensions/minecraft/overworld")]
 
 
 def alarms(lines):
@@ -463,7 +463,7 @@ def alarms(lines):
 
 def without_the_mod(command, folder, old, check):
     """Opens the world in the plain game, then with the mod again: nothing built may be lost."""
-    jar, lines = next((folder / "mods").glob("boundlessheights-*.jar")), []
+    jar, lines = next((folder / "mods").glob("boundlesscosmos-*.jar")), []
     aside = folder / jar.name
     for name, there in (("without the mod", False), ("with the mod again", True)):
         jar.replace(aside) if not there else aside.replace(jar)

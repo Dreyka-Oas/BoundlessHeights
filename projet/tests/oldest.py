@@ -27,7 +27,7 @@ def faults(cell):
     bad = server.alarms(lines) if found else ["does not start on the oldest loader", *(line.strip()[:250] for line in lines if "Caused by" in line)]
     next((folder / "mods").glob("fabric-api-*.jar")).unlink()
     # The loader must name what is missing; a crash would tell the player nothing.
-    if not start(command, folder, old, r"boundlessheights.*fabric-api|fabric-api.*missing", "no-api.log")[0]:
+    if not start(command, folder, old, r"boundlesscosmos.*fabric-api|fabric-api.*missing", "no-api.log")[0]:
         bad.append("Fabric API is missing and nothing says it")
     return bad
 

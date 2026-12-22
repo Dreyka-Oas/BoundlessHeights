@@ -61,7 +61,7 @@ def visit(cell, setup, look, done, bad):
 def untouched(s, check, folder):
     check("file written with the defaults", values(folder) == DEFAULTS)
     check("explanation written", "homeWidth" in server.settings_file(folder).with_suffix(".md").read_text())
-    check("no raw name in the explanation", "boundlessheights.config" not in server.settings_file(folder).with_suffix(".md").read_text())
+    check("no raw name in the explanation", "boundlesscosmos.config" not in server.settings_file(folder).with_suffix(".md").read_text())
     check("default: planet 100,000 wide", half(folder) == 50000)
     check("default: no bedrock", not is_there(s, 0, -64, 0, "minecraft:bedrock"))
     check("default: ores below", any(is_there(s, x, -320, z, f"minecraft:deepslate_{ore}_ore") for x in (0, 16, 32) for z in (0, 16, 32) for ore in ORES))
@@ -107,7 +107,7 @@ def wrong(s, check, folder):
 
 def broken(s, check, folder):
     check("broken: defaults back", values(folder) == DEFAULTS)
-    check("broken: old file kept aside", any((folder / "config/oas/boundlessheights/backup").glob("*")))
+    check("broken: old file kept aside", any((folder / "config/oas/boundlesscosmos/backup").glob("*")))
 
 
 def half(folder):

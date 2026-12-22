@@ -1,6 +1,6 @@
-# Boundless Heights
+# Boundless Cosmos
 
-Minecraft cuts its worlds into columns: X and Z load a piece at a time, Y never did. Boundless Heights gives Y the same
+Minecraft cuts its worlds into columns: X and Z load a piece at a time, Y never did. Boundless Cosmos gives Y the same
 treatment. Cubes of 16 blocks load, generate, save, light up and show around each player in all three directions, so you
 build as high and dig as deep as you like, and only what is near you costs anything.
 
@@ -45,14 +45,14 @@ themselves.
 
 ## Files
 
-Cubes are kept in `boundlessheights/` inside the folder of each dimension. The normal heights stay in the game's own
+Cubes are kept in `boundlesscosmos/` inside the folder of each dimension. The normal heights stay in the game's own
 files, so a world still opens without the mod: what was built above and below simply does not show, and is back as soon
 as the mod is. One warning: the game itself cannot hold chunks past 30 million blocks, so before you take the mod out,
 run `/forceload remove all` until `/forceload query` finds none.
 
 ## Settings
 
-Open them with `/oas boundlessheights` or the OAS button of the pause menu. On a server they belong to operators.
+Open them with `/oas boundlesscosmos` or the OAS button of the pause menu. On a server they belong to operators.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -82,7 +82,7 @@ Open them with `/oas boundlessheights` or the OAS button of the pause menu. On a
 
 ## Adding a planet from another mod
 
-Everything is in `oas.dreyka.boundlessheights.api`. The shortest way is a ball: say where it is, how big, and which
+Everything is in `oas.dreyka.boundlesscosmos.api`. The shortest way is a ball: say where it is, how big, and which
 block goes at which depth. Register it while your mod starts, in the code shared by the server and the players:
 
 ```java
@@ -152,12 +152,12 @@ local Maven repository. `projet/tests/suite.md` lists the tests and how to run t
 
 ## Reporting a problem
 
-Bugs and ideas go to the [issues](https://github.com/Dreyka-Oas/BoundlessHeights/issues), in English or in French. Say
+Bugs and ideas go to the [issues](https://github.com/Dreyka-Oas/BoundlessCosmos/issues), in English or in French. Say
 which Minecraft version, loader and mods you run, and attach `latest.log`.
 
 ## Support
 
-Boundless Heights is free. If it helps you, you can support its author on [Patreon](https://www.patreon.com/DreykaOas).
+Boundless Cosmos is free. If it helps you, you can support its author on [Patreon](https://www.patreon.com/DreykaOas).
 
 ## License
 
