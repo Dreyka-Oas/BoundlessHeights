@@ -82,7 +82,7 @@ class Game:
 
     def start(self, *options):
         wait_for_room(170)
-        out = mcweb("play", self.version, self.loader, *self.mods, "--lock", "--chunks", 8, *options)
+        out = mcweb("play", self.version, self.loader, *self.mods, "--lock", "--chunks", 8, "--world", "normal", *options)
         print(out.strip().splitlines()[-1], flush=True)
         self.log = pathlib.Path(json.loads(mcweb("status"))["log"])
         # The first frames are slow: keys typed then may open another screen, closed before the next try.
@@ -207,6 +207,10 @@ class Game:
 
 def air_and_night(game):
     """Above the air it is night and only creatures without lungs come out of a spawner; near the ground nothing changes."""
+    from settings import DEFAULTS  # a test stopped half way leaves its own settings in the game folder
+    file = game.folder() / "config/oas/boundlesscosmos/boundlesscosmos.json"
+    file.write_text(json.dumps(DEFAULTS))
+    time.sleep(3)
     game.say("difficulty normal", "time set noon", "gamemode creative @s")
     older = tuple(map(int, game.version.split("."))) < (1, 21, 9)
     game.say("gamerule doMobSpawning true" if older else "gamerule spawn_mobs true")
