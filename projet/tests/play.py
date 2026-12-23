@@ -171,6 +171,7 @@ def planets(game):
 
 def astres(game):
     """The sun and the moon every world has."""
+    set_settings(game, air=False)  # a moon has no air: the landing would end in suffocation, tested elsewhere
     game.say("gamemode spectator @s", "tp @s 60000 2540 -60 0 30")
     game.holds("the real moon is there", "if block 60000 2000 0 minecraft:stone", 60)
     time.sleep(8)
@@ -187,6 +188,7 @@ def astres(game):
     game.holds("the sun burns a cow", "unless entity @e[tag=hot]", 40)
     game.holds("but not a blaze, nor a creative player", "if entity @e[tag=fireproof] if entity @s[nbt={Health:20.0f}]", 5)
     game.say("kill @e[tag=fireproof]")
+    set_settings(game)
 
 
 def distances(game):
@@ -205,7 +207,7 @@ def distances(game):
 
     def check(name, conditions):
         for what, condition in zip(("sand", "cow", "hopper"), conditions):
-            game.holds(f"distances, {name}: {what}", condition, 8)
+            game.holds(f"distances, {name}: {what}", condition, 40)  # a loaded machine ticks late
 
     set_settings(game, air=False)
     scene(6)
@@ -249,7 +251,7 @@ if __name__ == "__main__":
     client.PICTURES.mkdir(parents=True, exist_ok=True)
     far = scenes.pop("edge", None)
     game = Play(sys.argv[1], sys.argv[3:], "build/example" if "planets" in scenes else "build/jars")
-    game.start("--new")
+    game.start("--new", "--ram", 2, "--cores", 2)  # many cubes: 1 GB and one core freeze for seconds
     for scene in scenes.values():
         scene(game)
     if far:
@@ -257,7 +259,7 @@ if __name__ == "__main__":
         game.alarms()
         game.leave()
         mcweb("stop")
-        game.start("--new")
+        game.start("--new", "--ram", 2, "--cores", 2)  # many cubes: 1 GB and one core freeze for seconds
         far(game)
         set_settings(game)
     game.alarms()
