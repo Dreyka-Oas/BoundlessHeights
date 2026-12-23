@@ -52,6 +52,8 @@
   "boundlesscosmos.config.airDamage.tooltip": "Half hearts lost each second.",
   "boundlesscosmos.config.playersSuffocate": "Players suffocate",
   "boundlesscosmos.config.playersSuffocate.tooltip": "Survival and adventure players need air.",
+  "boundlesscosmos.config.airlessNight": "Night without air",
+  "boundlesscosmos.config.airlessNight.tooltip": "Where there is no air the sky is black and starry and the light is that of the night.",
   "boundlesscosmos.config.creaturesSuffocate": "Creatures suffocate",
   "boundlesscosmos.config.creaturesSuffocate.tooltip": "Animals and monsters need air too.",
   "boundlesscosmos.config.plantsNeedAir": "Plants need air",

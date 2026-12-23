@@ -14,6 +14,7 @@ import oas.dreyka.boundlesscosmos.net.message.ForgetMessage;
 import oas.dreyka.boundlesscosmos.net.message.LightMessage;
 import oas.dreyka.boundlesscosmos.net.message.Message;
 import oas.dreyka.boundlesscosmos.net.message.MessageKind;
+import oas.dreyka.boundlesscosmos.net.message.NightMessage;
 
 /** What the client does with the server's messages, the same for every loader. */
 public final class ClientMessages {
@@ -37,6 +38,7 @@ public final class ClientMessages {
     }
 
     public static void onDisconnected() {
+        ClientNight.set(false);
         WidePos.setVanillaWire(false);
     }
 
@@ -59,5 +61,6 @@ public final class ClientMessages {
         receivers.on(LightMessage.KIND, ClientCubes::onLight);
         receivers.on(ForgetMessage.KIND, ClientCubes::onForget);
         receivers.on(AirMessage.KIND, (cubes, message) -> ClientAir.show(message));
+        receivers.on(NightMessage.KIND, (cubes, message) -> ClientNight.set(message.night()));
     }
 }

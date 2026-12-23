@@ -45,6 +45,7 @@ public final class Settings {
     private static final IntOption AIR_DAMAGE = AIR.integer("airDamage", 2, 0, 1000);
     private static final BoolOption PLAYERS_SUFFOCATE = AIR.bool("playersSuffocate", true);
     private static final BoolOption CREATURES_SUFFOCATE = AIR.bool("creaturesSuffocate", true);
+    private static final BoolOption AIRLESS_NIGHT = AIR.bool("airlessNight", true);
     private static final BoolOption PLANTS_NEED_AIR = AIR.bool("plantsNeedAir", true);
     private static final BoolOption FIRE_NEEDS_AIR = AIR.bool("fireNeedsAir", true);
 
@@ -83,6 +84,10 @@ public final class Settings {
     /** Read once, when a world opens. */
     public static SkyPlan sky() {
         return new SkyPlan(SUN.read(), MOON.read(), SPACE_GRAVITY.get(), WEATHER_TOP.get());
+    }
+
+    public static boolean airlessNight() {
+        return AIRLESS_NIGHT.get();
     }
 
     public static boolean airMatters() {

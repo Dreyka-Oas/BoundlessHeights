@@ -52,6 +52,8 @@
   "boundlesscosmos.config.airDamage.tooltip": "Demi-cœurs perdus chaque seconde.",
   "boundlesscosmos.config.playersSuffocate": "Les joueurs étouffent",
   "boundlesscosmos.config.playersSuffocate.tooltip": "Les joueurs en survie et aventure ont besoin d'air.",
+  "boundlesscosmos.config.airlessNight": "Nuit sans air",
+  "boundlesscosmos.config.airlessNight.tooltip": "Là où il n'y a pas d'air, le ciel est noir et étoilé et la lumière est celle de la nuit.",
   "boundlesscosmos.config.creaturesSuffocate": "Les créatures étouffent",
   "boundlesscosmos.config.creaturesSuffocate.tooltip": "Animaux et monstres ont aussi besoin d'air.",
   "boundlesscosmos.config.plantsNeedAir": "Les plantes ont besoin d'air",

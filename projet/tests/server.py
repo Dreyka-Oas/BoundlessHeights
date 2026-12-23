@@ -303,6 +303,10 @@ def still_there(s, check, when):
     lights(s, lambda name, ok: check(f"{when}: {name}", ok))
 
 
+# Up to these versions the game itself ticks blocks and lets snow settle only near a player: client.py checks it there.
+NEAR_PLAYERS_ONLY = ("1.20.1", "1.21.1", "1.21.4")
+
+
 def weather_under_clouds(s, check):
     """Two snowy fields side by side, one under the clouds and one above them: snow settles on the lower one only.
 
@@ -315,7 +319,8 @@ def weather_under_clouds(s, check):
         s.ask(f"fill {x} {y} 96 {x + 15} {y} 111 minecraft:stone", "filled")
     s.say("weather rain")
     lies = lambda y: "No blocks" not in (s.ask(f"fill {fields[y]} {y + 1} 96 {fields[y] + 15} {y + 1} 111 minecraft:air replace minecraft:snow", r"No blocks|filled|<--") or "No blocks")
-    check("snow settles under the clouds", s.soon(lambda: lies(150)))
+    if not s.near_only:
+        check("snow settles under the clouds", s.soon(lambda: lies(150)))
     s.ticks(2000)
     check("no snow above the clouds", not lies(250))
     s.say("weather clear")
@@ -340,15 +345,17 @@ def air(s, check):
         s.put(left + 3, y + 1, 99, "minecraft:cactus")
         s.put(left + 5, y, 97, "minecraft:netherrack")
         s.put(left + 5, y + 1, 97, "minecraft:fire")
-        for name, kind, x in (("cow", "cow", 8), ("stand", "armor_stand", 12)):
+        for name, kind, x in (("cow", "cow", 8), ("stand", "armor_stand", 12), ("husk", "husk", 4)):
             s.ask(f"summon minecraft:{kind} {left + x}.5 {y + 1} 104.5 {{Tags:[{name}{y}]}}", "Summoned")
     s.say("gamerule randomTickSpeed 1000")
     s.say("gamerule random_tick_speed 1000")
-    check("air: grass turns to dirt above it", s.soon(lambda: s.block(193, high, 97, "minecraft:dirt"), 60))
+    if not s.near_only:
+        check("air: grass turns to dirt above it", s.soon(lambda: s.block(193, high, 97, "minecraft:dirt"), 60))
     check("air: a plant dies above it", s.soon(lambda: not s.block(195, high + 1, 99, "minecraft:cactus"), 60))
     check("air: a fire goes out above it", s.soon(lambda: s.block(197, high + 1, 97, "minecraft:air"), 60))
     check("air: a creature dies above it", s.soon(lambda: s.passes(f"unless entity @e[tag=cow{high}]"), 60))
     check("air: an armor stand needs none", s.passes(f"if entity @e[tag=stand{high}]"))
+    check("air: the undead need none", s.passes(f"if entity @e[tag=husk{high}]"))
     s.say("gamerule randomTickSpeed 3")
     s.say("gamerule random_tick_speed 3")
     check("air: grass stays below", s.block(161, low, 97, "minecraft:grass_block"))
@@ -507,6 +514,7 @@ def test(cell, planets):
                 file.unlink(missing_ok=True)
         wait_for_room(250)
         server = Server(command, folder, folder / f"visit{visit}.log", old)
+        server.near_only = cell.split("-")[1] in NEAR_PLAYERS_ONLY
         try:
             if not server.wait(r"Done \(", 300):
                 bad.append(f"start {visit}: no Done line")
