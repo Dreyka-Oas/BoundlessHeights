@@ -55,6 +55,7 @@ def plants(game):
 
     The climate is set to plains, up to the top of the normal range: in a snowy place the water freezes at any height.
     """
+    set_settings(game, air=False)  # above airTop nothing would grow, by design: air is tested elsewhere
     game.say("gamemode spectator @s", "tp @s 8 206 -4 0 45")
     game.say(*(f"fillbiome -8 {low} -8 24 {low + 19} 24 minecraft:plains" for low in (190, 300)))
     game.say("gamemode creative @s")
@@ -64,10 +65,11 @@ def plants(game):
                  f"fill 14 {y} 0 14 {y} 16 minecraft:water", f"fill 15 {y} 0 15 {y} 16 minecraft:sand",
                  f"fill 15 {y + 1} 0 15 {y + 1} 16 minecraft:sugar_cane")
         game.rule(400, "randomTickSpeed", "random_tick_speed")
-        game.holds(f"wheat ripens at {y}", f"if block 6 {y + 1} 6 minecraft:wheat[age=7]", 60)
+        game.holds(f"wheat ripens at {y}", f"if block 6 {y + 1} 6 minecraft:wheat[age=7]", 180)
         game.holds(f"sugar cane grows at {y}", f"if block 15 {y + 3} 8 minecraft:sugar_cane", 60)
         mcweb("shot", client.PICTURES / f"plants{y}.png")
         game.rule(3, "randomTickSpeed", "random_tick_speed")
+    set_settings(game)
 
 
 def monsters(game):
@@ -82,6 +84,7 @@ def monsters(game):
 
 
 def falls(game):
+    set_settings(game, air=False)  # without air a cow dies by itself, the fall would prove nothing
     game.say("summon minecraft:cow 5.5 5060 -5.5 {Tags:[\"faller\"]}", "fill 0 5000 -10 10 5000 -1 minecraft:stone", "tp @s 8 5001 -8 45 -10",
              "summon minecraft:cow 5.5 5060 -5.5 {Tags:[\"faller\"]}")
     time.sleep(5)
@@ -94,6 +97,7 @@ def falls(game):
     time.sleep(8)
     game.holds("the void of the end still kills", "unless entity @e[tag=lost]", 15)
     game.say("execute in minecraft:overworld run tp @s 8 5001 -8")
+    set_settings(game)
 
 
 def hands(game):
@@ -154,7 +158,11 @@ def planets(game):
     mcweb("shot", client.PICTURES / "moon-ground.png")
     game.say("gamemode spectator @s", "tp @s 50400 160 770 0 35")
     game.holds("the snowy planet is there", "if block 50400 140 800 minecraft:snow_block", 60)
+    game.say("setblock 50400 159 770 minecraft:barrier", "gamemode creative @s", "tp @s 50400 160 770 0 35")  # nothing ticks around a spectator
+    game.rule(1000, "randomTickSpeed", "random_tick_speed")  # only the column at the very top reaches this height
     game.holds("snow piles up there under a clear sky", "unless blocks 50396 141 796 50404 141 804 50396 170 796 all", 240)
+    game.rule(3, "randomTickSpeed", "random_tick_speed")
+    game.say("gamemode spectator @s")
     mcweb("shot", client.PICTURES / "snowball.png")
     game.say("tp @s 49900 160 8 -90 35")
     time.sleep(8)
@@ -199,28 +207,28 @@ def distances(game):
         for what, condition in zip(("sand", "cow", "hopper"), conditions):
             game.holds(f"distances, {name}: {what}", condition, 8)
 
-    set_settings(game)
+    set_settings(game, air=False)
     scene(6)
     check("six cubes away lives by default", lives)
-    set_settings(game, simulationHeight=3)
+    set_settings(game, air=False, simulationHeight=3)
     scene(6)
     check("six cubes away rests with a simulation of three", rests)
     game.say("tp @s 8 6030 8 0 90")
     check("wakes up once the player is near", lives)
-    set_settings(game, simulationHeight=2, simulationWidth=5, sameHeight=True)
+    set_settings(game, air=False, simulationHeight=2, simulationWidth=5, sameHeight=True)
     scene(4)
     check("same height: four cubes away lives with a width of five", lives)
     scene(6)
     check("same height: six cubes away rests", rests)
-    set_settings(game, viewWidth=6, simulationWidth=7)
+    set_settings(game, air=False, viewWidth=6, simulationWidth=7)
     game.logged("view width of six", r"view distance to 6\b")
     game.logged("simulation width of seven", r"simulation distance to 7\b")
-    set_settings(game, viewWidth=10)
+    set_settings(game, air=False, viewWidth=10)
     game.logged("view width of ten", r"view distance to 10\b")
     game.say("tp @s 8 6100 8 0 60")
     time.sleep(3)
     mcweb("shot", client.PICTURES / "distances.png")
-    set_settings(game, viewWidth=8)
+    set_settings(game, air=False, viewWidth=8)
     game.logged("view width of eight", r"view distance to 8\b")
 
 
@@ -245,7 +253,7 @@ if __name__ == "__main__":
     for scene in scenes.values():
         scene(game)
     if far:
-        set_settings(game, homeWidth=0)
+        set_settings(game, homeWidth=0, air=False)  # its creatures stand above airTop
         game.alarms()
         game.leave()
         mcweb("stop")

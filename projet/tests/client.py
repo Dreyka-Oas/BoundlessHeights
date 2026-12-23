@@ -38,7 +38,8 @@ AGAIN = {
     "seam": "tp @s 8 326 -10 0 35", "far": "tp @s 8 60006 -6 0 40",
 }
 CHECKS = {
-    "high": ["if block 4 1001 4 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:diamond\"}]}", "if block 12 1001 4 minecraft:emerald_block"],
+    "high": ["if block 4 1001 4 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:diamond\"}]}", "if block 12 1001 4 minecraft:emerald_block",
+             "if block 8 1000 8 minecraft:stone"],
     "deep": ["if block 5 -299 4 minecraft:gold_block", "unless block 20 -280 20 minecraft:bedrock"],
     "seam": ["if block 10 322 5 minecraft:gold_block", "if block 3 316 3 minecraft:bricks"],
     "far": ["if block 3 60000 3 minecraft:quartz_block"],
@@ -184,7 +185,10 @@ class Game:
         self.failed.append("leave")
 
     def view(self, name, *commands):
-        self.say(*commands)
+        for command in commands:
+            self.say(command)
+            if command.startswith("tp "):
+                time.sleep(3)  # nothing is placed in a cube that is not loaded yet
         if not self.answered("{}", 30):
             print(f"FAIL {name}: no answer", flush=True)
             self.failed.append(name)
