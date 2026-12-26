@@ -1,17 +1,12 @@
 package oas.dreyka.boundlesscosmos.planet.sky;
 
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import oas.dreyka.boundlesscosmos.api.Planets;
-import oas.dreyka.boundlesscosmos.api.RoundPlanet;
 import oas.dreyka.boundlesscosmos.gen.GradientNoise;
 
 /** The moon every world has: grey rock full of craters, dark plains, little gravity, and nobody living there. */
-public final class Moon extends RoundPlanet {
+public final class Moon extends SkyBall {
     private static final int HIGHEST_RELIEF = 12;
     private static final int AIR = 96;
     private static final int CRUST = 4;
@@ -41,13 +36,8 @@ public final class Moon extends RoundPlanet {
     private final GradientNoise hills = new GradientNoise(SEED);
     private final GradientNoise plains = new GradientNoise(SEED + 1);
 
-    private final double gravity;
-    private final boolean snows;
-
     public Moon(SkyPlan.Ball ball) {
-        super(Planets.MOON, new Sphere(ball.x(), ball.y(), ball.z(), ball.radius()), HIGHEST_RELIEF, AIR);
-        gravity = SkyPlan.fraction(ball.gravity());
-        snows = ball.snows();
+        super(Planets.MOON, ball, HIGHEST_RELIEF, AIR);
     }
 
     @Override
@@ -71,43 +61,30 @@ public final class Moon extends RoundPlanet {
         int squareZ = Math.floorDiv(z, CRATER_SPACING);
         for (int i = -1; i <= 1; i++) {
             for (int j = -1; j <= 1; j++) {
-                height += crater(squareX + i, squareZ + j, side, x, z);
+                height += Crater.of(squareX + i, squareZ + j, side).height(x, z);
             }
         }
         return (int) Math.round(Math.max(-HIGHEST_RELIEF, Math.min(HIGHEST_RELIEF, height)));
     }
 
-    /** What the crater of a square adds at a place: a bowl, then a rim fading out. */
-    private static double crater(int squareX, int squareZ, int side, int x, int z) {
-        long luck = GradientNoise.mixSeed(SEED, squareX, side, squareZ);
-        int centerX = squareX * CRATER_SPACING + (int) (luck >>> 8 & CRATER_SHIFT_MASK);
-        int centerZ = squareZ * CRATER_SPACING + (int) (luck >>> 16 & CRATER_SHIFT_MASK);
-        double size = SMALLEST_CRATER + (luck >>> 24 & 0xFF) % CRATER_SIZES;
-        double distance = Math.hypot(x - centerX, z - centerZ) / size;
-        double depth = size / CRATER_SIZE_PER_DEPTH;
-        if (distance >= RIM) {
-            return 0;
+    /** The crater of one square of one half of the moon. */
+    private record Crater(int centerX, int centerZ, double size) {
+        static Crater of(int squareX, int squareZ, int side) {
+            long luck = GradientNoise.mixSeed(SEED, squareX, side, squareZ);
+            return new Crater(
+                squareX * CRATER_SPACING + (int) (luck >>> 8 & CRATER_SHIFT_MASK),
+                squareZ * CRATER_SPACING + (int) (luck >>> 16 & CRATER_SHIFT_MASK),
+                SMALLEST_CRATER + (luck >>> 24 & 0xFF) % CRATER_SIZES);
         }
-        return distance < 1 ? depth * ((1 + RIM_HEIGHT) * distance * distance - 1) : depth * RIM_HEIGHT * (RIM - distance) / (RIM - 1);
-    }
 
-    @Override
-    public ResourceKey<Biome> biome(int x, int y, int z) {
-        return snows ? Biomes.SNOWY_PLAINS : Biomes.THE_VOID;
-    }
-
-    @Override
-    public boolean air() {
-        return false;
-    }
-
-    @Override
-    public double gravity() {
-        return gravity;
-    }
-
-    @Override
-    public float rain(Level level, float normal) {
-        return snows ? normal : 0;
+        /** What it adds at a place: a bowl, then a rim fading out. */
+        double height(int x, int z) {
+            double distance = Math.hypot(x - centerX, z - centerZ) / size;
+            double depth = size / CRATER_SIZE_PER_DEPTH;
+            if (distance >= RIM) {
+                return 0;
+            }
+            return distance < 1 ? depth * ((1 + RIM_HEIGHT) * distance * distance - 1) : depth * RIM_HEIGHT * (RIM - distance) / (RIM - 1);
+        }
     }
 }

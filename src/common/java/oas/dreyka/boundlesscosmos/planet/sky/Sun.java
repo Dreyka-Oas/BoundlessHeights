@@ -1,18 +1,13 @@
 package oas.dreyka.boundlesscosmos.planet.sky;
 
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import oas.dreyka.boundlesscosmos.api.Planets;
-import oas.dreyka.boundlesscosmos.api.RoundPlanet;
 import oas.dreyka.boundlesscosmos.config.Settings;
 import oas.dreyka.boundlesscosmos.gen.GradientNoise;
 
 /** The sun every world has: a ball of glowing blocks with dark spots, so hot that whoever comes near catches fire. */
-public final class Sun extends RoundPlanet {
+public final class Sun extends SkyBall {
     private static final int HIGHEST_RELIEF = 6;
     private static final int HOT_AIR = 64;
     /** Only the skin glows: light from deeper down would cost time and show nowhere. */
@@ -33,13 +28,8 @@ public final class Sun extends RoundPlanet {
     private final GradientNoise waves = new GradientNoise(SEED);
     private final GradientNoise colours = new GradientNoise(SEED + 1);
 
-    private final double gravity;
-    private final boolean snows;
-
     public Sun(SkyPlan.Ball ball) {
-        super(Planets.SUN, new Sphere(ball.x(), ball.y(), ball.z(), ball.radius()), HIGHEST_RELIEF, HOT_AIR);
-        gravity = SkyPlan.fraction(ball.gravity());
-        snows = ball.snows();
+        super(Planets.SUN, ball, HIGHEST_RELIEF, HOT_AIR);
     }
 
     @Override
@@ -62,27 +52,7 @@ public final class Sun extends RoundPlanet {
     }
 
     @Override
-    public ResourceKey<Biome> biome(int x, int y, int z) {
-        return snows ? Biomes.SNOWY_PLAINS : Biomes.THE_VOID;
-    }
-
-    @Override
-    public boolean air() {
-        return false;
-    }
-
-    @Override
-    public double gravity() {
-        return gravity;
-    }
-
-    @Override
     public boolean burns() {
         return Settings.sunBurns();
-    }
-
-    @Override
-    public float rain(Level level, float normal) {
-        return snows ? normal : 0;
     }
 }
