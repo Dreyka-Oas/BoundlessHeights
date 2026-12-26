@@ -51,21 +51,21 @@ public abstract class EntitySectionStorageMixin<T extends EntityAccess> {
     public void forEachAccessibleNonEmptySection(AABB box, AbortableIterationConsumer<EntitySection<T>> output) {
         int minY = SectionPos.posToSectionCoord(box.minY - 4.0);
         int maxY = SectionPos.posToSectionCoord(box.maxY);
-        boundlesscosmos$columns.visit(
+        SectionColumns.Area area = new SectionColumns.Area(
             SectionPos.posToSectionCoord(box.minX - 2.0), SectionPos.posToSectionCoord(box.minZ - 2.0),
-            SectionPos.posToSectionCoord(box.maxX + 2.0), SectionPos.posToSectionCoord(box.maxZ + 2.0),
-            (x, z, heights) -> {
-                for (int y : heights) {
-                    if (y < minY || y > maxY) {
-                        continue;
-                    }
-                    EntitySection<T> section = sections.get(SectionPos.asLong(x, y, z));
-                    if (section != null && !section.isEmpty() && section.getStatus().isAccessible() && output.accept(section).shouldAbort()) {
-                        return false;
-                    }
+            SectionPos.posToSectionCoord(box.maxX + 2.0), SectionPos.posToSectionCoord(box.maxZ + 2.0));
+        boundlesscosmos$columns.visit(area, (x, z, heights) -> {
+            for (int y : heights) {
+                if (y < minY || y > maxY) {
+                    continue;
                 }
-                return true;
-            });
+                EntitySection<T> section = sections.get(SectionPos.asLong(x, y, z));
+                if (section != null && !section.isEmpty() && section.getStatus().isAccessible() && output.accept(section).shouldAbort()) {
+                    return false;
+                }
+            }
+            return true;
+        });
     }
 
     /**

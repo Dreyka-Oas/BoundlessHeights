@@ -12,6 +12,17 @@ public final class SectionColumns {
 
     private final Long2ObjectOpenHashMap<int[]> columns = new Long2ObjectOpenHashMap<>();
 
+    /** Chunks from one corner to the other, both included. */
+    public record Area(int minX, int minZ, int maxX, int maxZ) {
+        private long size() {
+            return (maxX - (long) minX + 1) * (maxZ - (long) minZ + 1);
+        }
+
+        private boolean contains(int x, int z) {
+            return x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+        }
+    }
+
     /** Gets the heights of one chunk; answers false to stop the visit. */
     public interface Visitor {
         boolean visit(int x, int z, int[] heights);
@@ -35,19 +46,19 @@ public final class SectionColumns {
     }
 
     /** Visits the chunks of an area, or all known chunks when that is shorter. */
-    public void visit(int minX, int minZ, int maxX, int maxZ, Visitor visitor) {
-        if ((maxX - (long) minX + 1) * (maxZ - (long) minZ + 1) > columns.size()) {
+    public void visit(Area area, Visitor visitor) {
+        if (area.size() > columns.size()) {
             for (long key : columns.keySet().toLongArray()) {
                 int x = (int) key;
                 int z = (int) (key >> 32);
-                if (x >= minX && x <= maxX && z >= minZ && z <= maxZ && !visitor.visit(x, z, heights(x, z))) {
+                if (area.contains(x, z) && !visitor.visit(x, z, heights(x, z))) {
                     return;
                 }
             }
             return;
         }
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
+        for (int x = area.minX(); x <= area.maxX(); x++) {
+            for (int z = area.minZ(); z <= area.maxZ(); z++) {
                 int[] heights = heights(x, z);
                 if (heights.length > 0 && !visitor.visit(x, z, heights)) {
                     return;

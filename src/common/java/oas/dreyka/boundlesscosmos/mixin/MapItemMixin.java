@@ -22,6 +22,6 @@ public abstract class MapItemMixin {
             return height;
         }
         BlockPos pos = new BlockPos(x, height, z);
-        return HeightScan.highest(chunk, x, z, height, state -> state.getMapColor(chunk.getLevel(), pos) != MapColor.NONE);
+        return HeightScan.highest(chunk, pos, state -> state.getMapColor(chunk.getLevel(), pos) != MapColor.NONE);
     }
 }

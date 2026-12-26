@@ -2,6 +2,7 @@ package oas.dreyka.boundlesscosmos.cube.scan;
 
 import java.util.Map;
 import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,15 +46,18 @@ public final class HeightScan {
         return SectionPos.sectionToBlockCoord(column.world().minSection());
     }
 
-    /** Highest block that matches at or under {@code fromY}; right under the normal range when there is none. */
-    public static int highest(LevelChunk chunk, int x, int z, int fromY, Predicate<BlockState> wanted) {
-        return heightBelow(CubeColumn.of(chunk), (x & 15) + (z & 15) * 16, fromY, wanted) - 1;
+    /** Highest block that matches at or under {@code from}; right under the normal range when there is none. */
+    public static int highest(LevelChunk chunk, BlockPos from, Predicate<BlockState> wanted) {
+        return heightBelow(CubeColumn.of(chunk), (from.getX() & 15) + (from.getZ() & 15) * 16, from.getY(), wanted) - 1;
     }
 
-    /** Height map rule of the game, for any height. Returns true when the map changed. */
-    public static boolean update(CubeColumn column, WideHeightmap map, int x, int y, int z, BlockState state) {
+    /**
+     * Height map rule of the game, for any height. Returns true when the map changed.
+     *
+     * @param index place of the column in the map: x, then z
+     */
+    public static boolean update(WideHeightmap map, int index, int y, BlockState state) {
         int[] heights = map.boundlesscosmos$wide();
-        int index = x + z * 16;
         int first = heights[index];
         if (y <= first - 2) {
             return false;
@@ -68,7 +72,7 @@ public final class HeightScan {
         if (y != first - 1) {
             return false;
         }
-        heights[index] = heightBelow(column, index, y - 1, map::boundlesscosmos$isOpaque);
+        heights[index] = heightBelow(map.boundlesscosmos$column(), index, y - 1, map::boundlesscosmos$isOpaque);
         return true;
     }
 

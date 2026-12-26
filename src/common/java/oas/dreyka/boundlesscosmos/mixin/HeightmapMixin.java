@@ -6,6 +6,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 import oas.dreyka.boundlesscosmos.compat.Game;
+import oas.dreyka.boundlesscosmos.cube.CubeColumn;
 import oas.dreyka.boundlesscosmos.cube.CubicChunk;
 import oas.dreyka.boundlesscosmos.cube.scan.HeightScan;
 import oas.dreyka.boundlesscosmos.cube.scan.WideHeightmap;
@@ -39,6 +40,11 @@ public abstract class HeightmapMixin implements WideHeightmap {
     }
 
     @Override
+    public CubeColumn boundlesscosmos$column() {
+        return ((CubicChunk) chunk).boundlesscosmos$column();
+    }
+
+    @Override
     public void boundlesscosmos$setWide(int[] heights) {
         boundlesscosmos$wide = heights;
     }
@@ -51,10 +57,10 @@ public abstract class HeightmapMixin implements WideHeightmap {
     @Inject(method = "update", at = @At("HEAD"), cancellable = true)
     private void boundlesscosmos$updateWide(int x, int y, int z, BlockState state, CallbackInfoReturnable<Boolean> info) {
         int[] heights = boundlesscosmos$wide;
-        if (heights != null && chunk instanceof CubicChunk cubic) {
-            boolean changed = HeightScan.update(cubic.boundlesscosmos$column(), this, x, y, z, state);
+        if (heights != null && chunk instanceof CubicChunk) {
+            int index = x + z * 16;
+            boolean changed = HeightScan.update(this, index, y, state);
             if (changed) {
-                int index = x + z * 16;
                 data.set(index, Math.max(0, Math.min(heights[index] - Game.minY(chunk), chunk.getHeight())));
             }
             info.setReturnValue(changed);

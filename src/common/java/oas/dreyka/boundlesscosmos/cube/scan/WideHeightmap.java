@@ -1,16 +1,21 @@
 package oas.dreyka.boundlesscosmos.cube.scan;
 
 import java.util.Map;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
+import oas.dreyka.boundlesscosmos.cube.CubeColumn;
 
 /** Added to the game's height maps: heights that do not fit in their few bits, or null while the game's are enough. */
 public interface WideHeightmap {
     int[] boundlesscosmos$wide();
 
+    /** The cubes of the full chunk these heights belong to. */
+    CubeColumn boundlesscosmos$column();
+
     void boundlesscosmos$setWide(int[] heights);
 
-    boolean boundlesscosmos$isOpaque(net.minecraft.world.level.block.state.BlockState state);
+    boolean boundlesscosmos$isOpaque(BlockState state);
 
     static void widenAll(LevelChunk chunk) {
         for (Map.Entry<Heightmap.Types, Heightmap> entry : chunk.getHeightmaps()) {

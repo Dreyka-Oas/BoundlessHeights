@@ -1,5 +1,6 @@
 package oas.dreyka.boundlesscosmos.cube.height;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import oas.dreyka.boundlesscosmos.cube.CubeColumn;
@@ -10,9 +11,9 @@ public final class NormalRange {
     private NormalRange() {
     }
 
-    /** @param height what the height map says, cubes included */
-    public static int highest(LevelChunk chunk, Heightmap.Types type, int x, int z, int height) {
+    /** @param found the highest block the height map knows, cubes included */
+    public static int highest(LevelChunk chunk, Heightmap.Types type, BlockPos found) {
         int top = CubeColumn.of(chunk).world().maxY();
-        return height <= top ? height : HeightScan.highest(chunk, x, z, top, type.isOpaque());
+        return found.getY() <= top ? found.getY() : HeightScan.highest(chunk, found.atY(top), type.isOpaque());
     }
 }
