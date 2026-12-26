@@ -1,5 +1,6 @@
 package oas.dreyka.boundlesscosmos.server.view;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.Arrays;
 
 /** Offsets of all the cubes around a player, nearest first. One list is shared by every player with the same distances. */
@@ -9,7 +10,8 @@ final class ViewOrder {
     private static final int AXIS_MASK = (1 << AXIS_BITS) - 1;
     private static final int OFFSET = 1 << AXIS_BITS - 1;
 
-    private static ViewOrder last;
+    /** One per pair of distances in use: few, since both have a small maximum. */
+    private static final Long2ObjectOpenHashMap<ViewOrder> ORDERS = new Long2ObjectOpenHashMap<>();
 
     final int horizontal;
     final int vertical;
@@ -36,10 +38,13 @@ final class ViewOrder {
     }
 
     static synchronized ViewOrder of(int horizontal, int vertical) {
-        if (last == null || last.horizontal != horizontal || last.vertical != vertical) {
-            last = new ViewOrder(horizontal, vertical);
+        long distances = (long) horizontal << Integer.SIZE | vertical;
+        ViewOrder order = ORDERS.get(distances);
+        if (order == null) {
+            order = new ViewOrder(horizontal, vertical);
+            ORDERS.put(distances, order);
         }
-        return last;
+        return order;
     }
 
     int size() {
