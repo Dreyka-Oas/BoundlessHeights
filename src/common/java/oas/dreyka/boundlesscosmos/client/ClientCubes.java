@@ -91,8 +91,9 @@ public final class ClientCubes extends LevelCubes {
         cube.setLit();
         column.put(cube);
         ReceivedData.loadBlockEntities(level, column.chunk(), message);
-        ClientGame.sectionChanged(client(), message.x(), message.y(), message.z(), section.hasOnlyAir());
-        light.show(SectionPos.of(message.x(), message.y(), message.z()), message.sky(), message.light(), section.hasOnlyAir());
+        SectionPos pos = SectionPos.of(message.x(), message.y(), message.z());
+        ClientGame.sectionChanged(client(), pos, section.hasOnlyAir());
+        light.show(pos, message.sky(), message.light(), section.hasOnlyAir());
     }
 
     public void onLight(LightMessage message) {
@@ -109,12 +110,13 @@ public final class ClientCubes extends LevelCubes {
             return;
         }
         for (int y : message.heights()) {
+            SectionPos pos = SectionPos.of(message.x(), y, message.z());
             if (column.peek(y) != null) {
                 CubeContents.removeFrom(column.chunk(), y);
                 column.remove(y);
-                ClientGame.sectionChanged(client(), message.x(), y, message.z(), true);
+                ClientGame.sectionChanged(client(), pos, true);
             }
-            light.forget(SectionPos.of(message.x(), y, message.z()));
+            light.forget(pos);
         }
     }
 
@@ -123,7 +125,7 @@ public final class ClientCubes extends LevelCubes {
     public void onCleared(CubeColumn column) {
         ChunkPos chunk = column.chunk().getPos();
         for (Cube cube : column.cubes()) {
-            ClientGame.sectionChanged(client(), ChunkPlace.x(chunk), cube.y(), ChunkPlace.z(chunk), true);
+            ClientGame.sectionChanged(client(), SectionPos.of(chunk, cube.y()), true);
         }
         light.forgetColumn(ChunkPlace.x(chunk), ChunkPlace.z(chunk));
     }

@@ -54,7 +54,7 @@ public final class CubeLoader {
             return null;
         }
         ChunkPos pos = column.chunk().getPos();
-        CompoundTag tag = column.stored().contains(sectionY) ? store.read(ChunkPlace.x(pos), sectionY, ChunkPlace.z(pos)).join() : null;
+        CompoundTag tag = column.stored().contains(sectionY) ? store.read(SectionPos.of(pos, sectionY)).join() : null;
         return build(pos, sectionY, tag);
     }
 
@@ -69,7 +69,7 @@ public final class CubeLoader {
             return true;
         }
         CompletableFuture<CompoundTag> saved = column.stored().contains(sectionY)
-            ? store.read(ChunkPlace.x(pos), sectionY, ChunkPlace.z(pos))
+            ? store.read(SectionPos.of(pos, sectionY))
             : CompletableFuture.completedFuture(null);
         saved.thenApplyAsync(tag -> build(pos, sectionY, tag), Game.workers())
             .whenComplete((data, error) -> {
@@ -97,7 +97,7 @@ public final class CubeLoader {
         int z = ChunkPlace.z(pos);
         CubeData data = tag == null ? null : CubeData.read(level, sectionY, tag);
         if (tag != null && data == null) {
-            store.keepDamaged(x, sectionY, z);
+            store.keepDamaged(SectionPos.of(pos, sectionY));
         }
         if (data != null || !ground.isMade(x, sectionY, z)) {
             return data;

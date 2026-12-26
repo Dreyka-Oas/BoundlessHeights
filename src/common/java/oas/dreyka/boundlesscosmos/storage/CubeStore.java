@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.world.level.ChunkPos;
@@ -51,29 +52,29 @@ public final class CubeStore implements AutoCloseable {
     }
 
     /** The saved cube, or null when there is none. */
-    public CompletableFuture<CompoundTag> read(int x, int y, int z) {
+    public CompletableFuture<CompoundTag> read(SectionPos pos) {
         return CompletableFuture.supplyAsync(() -> {
             try {
-                return cubes.read(cubeFile(x, y, z), place(x, y, z));
+                return cubes.read(cubeFile(pos), place(pos));
             } catch (IOException | RuntimeException e) {
-                BoundlessCosmos.LOGGER.error("Could not read cube {} {} {}", x, y, z, e);
+                BoundlessCosmos.LOGGER.error("Could not read cube {} {} {}", pos.x(), pos.y(), pos.z(), e);
                 return null;
             }
         }, worker);
     }
 
     /** Copies the file of a cube aside, before any write asked from now on: what was read there is not a cube. */
-    void keepDamaged(int x, int y, int z) {
-        worker.execute(() -> cubes.keepDamaged(cubeFile(x, y, z), place(x, y, z)));
+    void keepDamaged(SectionPos pos) {
+        worker.execute(() -> cubes.keepDamaged(cubeFile(pos), place(pos)));
     }
 
     /** The last action runs on the thread of the files, when nothing could be written. */
-    public void write(int x, int y, int z, CompoundTag tag, Runnable onFailure) {
+    public void write(SectionPos pos, CompoundTag tag, Runnable onFailure) {
         worker.execute(() -> {
             try {
-                cubes.write(cubeFile(x, y, z), place(x, y, z), tag);
+                cubes.write(cubeFile(pos), place(pos), tag);
             } catch (IOException | RuntimeException e) {
-                BoundlessCosmos.LOGGER.error("Could not save cube {} {} {}", x, y, z, e);
+                BoundlessCosmos.LOGGER.error("Could not save cube {} {} {}", pos.x(), pos.y(), pos.z(), e);
                 onFailure.run();
             }
         });
@@ -123,8 +124,9 @@ public final class CubeStore implements AutoCloseable {
         worker.shutdown();
     }
 
-    private Path cubeFile(int x, int y, int z) {
-        return folder.resolve("y." + (y >> HEIGHT_FOLDER_BITS)).resolve("r." + (x >> CUBE_REGION_BITS) + "." + (z >> CUBE_REGION_BITS) + REGION);
+    private Path cubeFile(SectionPos pos) {
+        return folder.resolve("y." + (pos.y() >> HEIGHT_FOLDER_BITS))
+            .resolve("r." + (pos.x() >> CUBE_REGION_BITS) + "." + (pos.z() >> CUBE_REGION_BITS) + REGION);
     }
 
     private Path listFile(ChunkPos chunk) {
@@ -132,8 +134,12 @@ public final class CubeStore implements AutoCloseable {
     }
 
     /** The game stores 32 x 32 chunks per file; two bits of the height take the place of the fifth bit of x and z. */
-    private static ChunkPos place(int x, int y, int z) {
-        return new ChunkPos((x >> CUBE_REGION_BITS) * CHUNKS_PER_FILE_SIDE + (x & CUBE_REGION_MASK | (y & 1) << CUBE_REGION_BITS),
-            (z >> CUBE_REGION_BITS) * CHUNKS_PER_FILE_SIDE + (z & CUBE_REGION_MASK | (y >> 1 & 1) << CUBE_REGION_BITS));
+    private static ChunkPos place(SectionPos pos) {
+        return new ChunkPos(onAxis(pos.x(), pos.y()), onAxis(pos.z(), pos.y() >> 1));
+    }
+
+    /** @param height its lowest bit chooses the half of the file */
+    private static int onAxis(int cube, int height) {
+        return (cube >> CUBE_REGION_BITS) * CHUNKS_PER_FILE_SIDE + (cube & CUBE_REGION_MASK | (height & 1) << CUBE_REGION_BITS);
     }
 }

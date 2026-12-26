@@ -1,6 +1,7 @@
 package oas.dreyka.boundlesscosmos.compat;
 
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.SectionPos;
 
 /** What the client of Minecraft 1.21.8 and later calls differently from the others. */
 public final class ClientGame {
@@ -11,7 +12,7 @@ public final class ClientGame {
     }
 
     /** A section got its first block or lost its last one. */
-    public static void sectionChanged(ClientLevel level, int x, int y, int z, boolean empty) {
-        level.getChunkSource().onSectionEmptinessChanged(x, y, z, empty);
+    public static void sectionChanged(ClientLevel level, SectionPos pos, boolean empty) {
+        level.getChunkSource().onSectionEmptinessChanged(pos.x(), pos.y(), pos.z(), empty);
     }
 }
