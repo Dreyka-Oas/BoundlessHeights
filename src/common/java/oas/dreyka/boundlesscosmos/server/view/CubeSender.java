@@ -5,11 +5,13 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.shorts.ShortIterator;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
@@ -64,8 +66,11 @@ public final class CubeSender {
         SectionPos pos = SectionPos.of(column.chunk().getPos(), sectionY);
         LightSender.Light shown = light.show(pos);
         if (cube != null) {
+            List<BlockEntity> tooMuch = new ArrayList<>();
             Network.send(player, new CubeMessage(pos.x(), sectionY, pos.z(), CubeMessage.bytesOf(cube.section()),
-                LayerBytes.copy(shown.sky()), LayerBytes.copy(shown.block()), OutgoingMessages.entitiesOf(column.chunk(), sectionY)));
+                LayerBytes.copy(shown.sky()), LayerBytes.copy(shown.block()), OutgoingMessages.entitiesOf(column.chunk(), sectionY, tooMuch)));
+            // Once the cube is there, the game's own packet fills each of them.
+            tooMuch.forEach(entity -> player.connection.send(ClientboundBlockEntityDataPacket.create(entity)));
             return true;
         }
         if (!shown.isMissing()) {
