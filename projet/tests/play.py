@@ -27,6 +27,7 @@ class Play(Game):
         if not kept:
             self.failed.append(name)
             mcweb("shot", client.PICTURES / f"fail-{re.sub('[^a-z]+', '-', name.lower())}.png")
+            self.say(*(f"data get entity @s {field}" for field in ("Health", "Pos", "Air")))
 
     def logged(self, name, line, seconds=15):
         """True once the log says it, after the last time this was asked."""
@@ -153,7 +154,7 @@ def planets(game):
     game.holds("the moon is there", "if block 50400 2120 0 minecraft:gravel", 60)
     time.sleep(6)
     mcweb("shot", client.PICTURES / "moon.png")
-    game.say("gamemode survival @s", "effect clear @s", "tp @s 50400.5 2136 0.5 0 30")
+    game.say("tp @s 50400.5 2136 0.5 0 30", "gamemode survival @s", "effect clear @s")
     game.holds("a player lands unhurt on the moon", "if entity @s[y=2120,dy=2,nbt={Health:20.0f}]", 30)
     mcweb("shot", client.PICTURES / "moon-ground.png")
     game.say("gamemode spectator @s", "tp @s 50400 160 770 0 35")
@@ -176,7 +177,7 @@ def astres(game):
     game.holds("the real moon is there", "if block 60000 2000 0 minecraft:stone", 60)
     time.sleep(8)
     mcweb("shot", client.PICTURES / "real-moon.png")
-    game.say("gamemode survival @s", "effect clear @s", "tp @s 60000.5 2515 0.5 0 20")
+    game.say("tp @s 60000.5 2515 0.5 0 20", "gamemode survival @s", "effect clear @s")
     time.sleep(6)
     game.holds("a player stands unhurt on the moon", "if entity @s[y=2480,dy=34,nbt={Health:20.0f,OnGround:1b}]", 30)
     mcweb("shot", client.PICTURES / "real-moon-ground.png")

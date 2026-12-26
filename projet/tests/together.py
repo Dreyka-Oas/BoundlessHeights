@@ -55,6 +55,11 @@ def start(cell, name, with_mod=True):
     return running, folder
 
 
+def without_hang_ups(lines, playing):
+    """A game stopped by the test resets its connection: only that is left out, and only once the games are stopped."""
+    return lines[:playing] + [line for line in lines[playing:] if not re.search(r"Exception caught in connection|SocketException: Connection reset", line)]
+
+
 def two_players(cell, players, jar, check):
     s, folder = start(cell, "together")
     first, second = players
@@ -89,9 +94,10 @@ def two_players(cell, players, jar, check):
             for line in player.alarms():
                 check(line, False)
     finally:
+        playing = len(s.lines)
         [player.mcweb("stop") for player in players]
         s.stop()
-    for line in server.alarms(s.lines):
+    for line in server.alarms(without_hang_ups(s.lines, playing)):
         check(line, False)
 
 
@@ -104,7 +110,9 @@ def widths(s, folder, player, check):
     values = file.read_text()
     for width, name, wanted in (10, "wider", True), (2, "narrower", False):
         file.write_text(re.sub(r'"viewWidth": *\d+', f'"viewWidth": {width}', values))
-        check(f"{name} from the settings", s.soon(lambda: s.passes(far) == wanted, 40))
+        start_time = time.time()
+        check(f"{name} from the settings", s.soon(lambda: s.passes(far) == wanted))
+        print(f"     {name}: {time.time() - start_time:.0f} s", flush=True)
 
 
 def without_mod_is_refused(cell, player, check):
