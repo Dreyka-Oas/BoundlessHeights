@@ -24,7 +24,9 @@ public final class WidePos {
 
     private static final long BLOCK_MASK = (1L << Zones.SHIFT) - 1;
     private static final int BLOCK_ZONE_SHIFT = 3 * Zones.SHIFT;
-    private static final int SECTION_BITS = Zones.SHIFT - 4;
+    /** Blocks per side of a section, as a power of two. */
+    private static final int SECTION_SHIFT = 4;
+    private static final int SECTION_BITS = Zones.SHIFT - SECTION_SHIFT;
     private static final int SECTION_MASK = (1 << SECTION_BITS) - 1;
     private static final int SECTION_ZONE_SHIFT = 3 * SECTION_BITS;
 
@@ -70,9 +72,9 @@ public final class WidePos {
     /** Section holding a block: both use the same zones, so nothing has to be looked up. */
     public static long sectionOf(long block) {
         return block >>> BLOCK_ZONE_SHIFT << SECTION_ZONE_SHIFT
-            | (block >>> 36 & SECTION_MASK) << 2 * SECTION_BITS
-            | (block >>> 20 & SECTION_MASK) << SECTION_BITS
-            | block >>> 4 & SECTION_MASK;
+            | (block >>> 2 * Zones.SHIFT + SECTION_SHIFT & SECTION_MASK) << 2 * SECTION_BITS
+            | (block >>> Zones.SHIFT + SECTION_SHIFT & SECTION_MASK) << SECTION_BITS
+            | block >>> SECTION_SHIFT & SECTION_MASK;
     }
 
     /** The same section moved to height zero: the key of its column. */

@@ -12,6 +12,8 @@ record BallOptions(BoolOption isThere, IntOption x, IntOption y, IntOption z, In
     static final int STRONGEST_PULL = 400;
     /** Leaves room for the largest ball before the end of the world. */
     private static final int FARTHEST = 900_000_000;
+    private static final int SMALLEST_RADIUS = 32;
+    private static final int LARGEST_RADIUS = 20_000;
 
     static BallOptions of(OptionGroup group, String name, SkyPlan.Ball normal) {
         return new BallOptions(
@@ -19,7 +21,7 @@ record BallOptions(BoolOption isThere, IntOption x, IntOption y, IntOption z, In
             group.integer(name + "X", normal.x(), -FARTHEST, FARTHEST),
             group.integer(name + "Y", normal.y(), -FARTHEST, FARTHEST),
             group.integer(name + "Z", normal.z(), -FARTHEST, FARTHEST),
-            group.integer(name + "Radius", normal.radius(), 32, 20_000),
+            group.integer(name + "Radius", normal.radius(), SMALLEST_RADIUS, LARGEST_RADIUS),
             group.integer(name + "Gravity", normal.gravity(), 0, STRONGEST_PULL),
             group.bool(name + "Snows", normal.snows()));
     }

@@ -15,10 +15,18 @@ public final class Zones {
     static final int SHIFT = 16;
 
     private static final long SIDE_MASK = (1L << SHIFT) - 1;
-    private static final int NEAR = 4096;
+    /** A near zone has these bits per axis in its number: x, then z, then y in the lowest ones. */
+    private static final int NEAR_BITS = 4;
+    private static final int NEAR_MASK = (1 << NEAR_BITS) - 1;
+    /** Near zones go this far on each side of the origin. */
+    private static final int NEAR_REACH = 1 << NEAR_BITS - 1;
+    private static final int NEAR = 1 << 3 * NEAR_BITS;
+    /** Shift that brings the y of a near zone to the top of an int; going back down spreads its sign. */
+    private static final int NEAR_TOP = Integer.SIZE - NEAR_BITS;
     /** The last numbers are left out: the game uses the largest and the smallest long as "nothing". */
     private static final int LAST = 0x7FFE;
     private static final int CACHE_MASK = 255;
+    private static final int HASH_FACTOR = 31;
 
     private record Zone(long place, int number) {
     }
@@ -37,11 +45,11 @@ public final class Zones {
 
     /** Number of the zone at these zone coordinates. */
     static int number(int x, int y, int z) {
-        if (((x + 8 | y + 8 | z + 8) & ~15) == 0) {
-            return (x & 15) << 8 | (z & 15) << 4 | y & 15;
+        if (((x + NEAR_REACH | y + NEAR_REACH | z + NEAR_REACH) & ~NEAR_MASK) == 0) {
+            return (x & NEAR_MASK) << 2 * NEAR_BITS | (z & NEAR_MASK) << NEAR_BITS | y & NEAR_MASK;
         }
         long place = (x & SIDE_MASK) << 2 * SHIFT | (z & SIDE_MASK) << SHIFT | y & SIDE_MASK;
-        int slot = (x * 31 + z) * 31 + y & CACHE_MASK;
+        int slot = (x * HASH_FACTOR + z) * HASH_FACTOR + y & CACHE_MASK;
         Zone recent = RECENT[slot];
         if (recent == null || recent.place != place) {
             recent = FAR.get(place);
@@ -62,21 +70,21 @@ public final class Zones {
     }
 
     static int x(int number) {
-        return number < NEAR ? number << 20 >> 28 : (short) (PLACES[number] >> 32);
+        return number < NEAR ? number << NEAR_TOP - 2 * NEAR_BITS >> NEAR_TOP : (short) (PLACES[number] >> 2 * SHIFT);
     }
 
     static int y(int number) {
-        return number < NEAR ? number << 28 >> 28 : (short) PLACES[number];
+        return number < NEAR ? number << NEAR_TOP >> NEAR_TOP : (short) PLACES[number];
     }
 
     static int z(int number) {
-        return number < NEAR ? number << 24 >> 28 : (short) (PLACES[number] >> 16);
+        return number < NEAR ? number << NEAR_TOP - NEAR_BITS >> NEAR_TOP : (short) (PLACES[number] >> SHIFT);
     }
 
     /** The zone of the same column that holds height zero. */
     static int ground(int number) {
         if (number < NEAR) {
-            return number & ~15;
+            return number & ~NEAR_MASK;
         }
         int ground = GROUNDS[number];
         if (ground == 0) {
