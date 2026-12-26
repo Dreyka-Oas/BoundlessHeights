@@ -13,6 +13,7 @@ import time
 
 import server
 from client import ALARM, NOISE, ROOT, wait_for_room
+from picture import brightness
 
 MCWEB = pathlib.Path.home() / "projets/oas/outils/mcweb"
 # mcweb gives every game the same player name: the second one is renamed before it starts.
@@ -78,6 +79,7 @@ def two_players(cell, players, jar, check):
         s.ticks(40)
         time.sleep(3)
         [player.shot("1-both-above") for player in players]
+        many_signs(s, players, check)
         # The second one leaves; what changes meanwhile must be there on the way back.
         s.ask(f"tp {second.name} 8 -600 8", "Teleported")
         s.soon(lambda: s.put(8, -602, 8, "minecraft:glowstone"))
@@ -99,6 +101,28 @@ def two_players(cell, players, jar, check):
         s.stop()
     for line in server.alarms(without_hang_ups(s.lines, playing)):
         check(line, False)
+
+
+def many_signs(s, players, check):
+    """A cube with megabytes of text: a message over 1 MB would throw out whoever comes near it."""
+    line = "'\"" + "w" * 300 + "\"'"
+    mark = len(s.lines)
+    s.ask("forceload add 160 0", "force loaded|Marked")
+    s.ask(f"fill 160 {TOP - 1} 0 175 {TOP - 1} 15 minecraft:sea_lantern", "filled|<--|not loaded")
+    s.ask(f"fill 160 {TOP + 8} 0 175 {TOP + 8} 15 minecraft:glass", "filled|<--|not loaded")
+    answer = s.ask(f"fill 160 {TOP} 0 175 {TOP + 7} 15 minecraft:oak_sign{{front_text:{{messages:[{','.join([line] * 4)}]}}}}", "filled|<--|not loaded")
+    check("a cube full of long signs", "2048" in (answer or ""))
+    s.ask(f"tp {players[0].name} 168 {TOP + 9} 8 0 90", "Teleported")
+    seen, end = False, time.time() + 120
+    while not seen and time.time() < end:
+        time.sleep(4)
+        players[0].shot("1-signs")
+        light = brightness(players[0].pictures / f"1-signs-{players[0].name}.png")
+        seen = light > 60
+    check(f"the signs are on the screen (brightness {light:.0f})", seen)
+    s.ticks(20)
+    check("they throw nobody out", s.passes(f"if entity {players[0].name}") and not re.search(r"lost connection", "".join(s.lines[mark:])))
+    s.ask(f"tp {players[0].name} 4 {TOP + 1} 2 0 20", "Teleported")
 
 
 def widths(s, folder, player, check):
@@ -160,7 +184,8 @@ if __name__ == "__main__":
     cell, pictures = sys.argv[1], pathlib.Path(sys.argv[2])
     pictures.mkdir(parents=True, exist_ok=True)
     jar = next((ROOT / "build/jars").glob(f"boundlesscosmos-{cell}-*.jar"))
-    players = [Player("Testeur", 61, pictures), Player("Invite", 62, pictures)]
+    slot = int(os.environ.get("MCWEB_SLOT", 61))
+    players = [Player("Testeur", slot, pictures), Player("Invite", slot + 1, pictures)]
     bad = []
 
     def check(name, ok):

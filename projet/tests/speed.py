@@ -1,8 +1,10 @@
 """Measures what the mod costs, next to the same game without it.
 
 usage: speed.py <cell> <folder for the pictures> [--without]      cell = loader-version, 1.21.1 or later ("tick query")
+CORES=<list> keeps the same cores each time, to compare two jars.
 Prints the time to enter the world, then the time per tick of the server: at rest, going up and down, at rest far above.
 """
+import os
 import re
 import sys
 import time
@@ -36,7 +38,7 @@ if __name__ == "__main__":
     if without:
         game.mods = ["fabric-api"] if cell.startswith("fabric") else []
     began = time.monotonic()
-    game.start("--new")
+    game.start("--new", *(["--on", os.environ["CORES"]] if "CORES" in os.environ else []))
     print(f"first answer after {time.monotonic() - began:.0f} s", flush=True)
     game.say("gamemode spectator @s")
     game.rest("at rest, normal height", "0 150 0", 40)

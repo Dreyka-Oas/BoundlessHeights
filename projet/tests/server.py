@@ -56,7 +56,8 @@ def install(p, folder):
                 subprocess.run([java, "-Xmx1g", "-jar", INSTALLERS / f"{name}-installer.jar", "--installServer", folder],
                                cwd=folder, stdout=log, stderr=log, check=True)
         (folder / "installed").touch()
-    cores = subprocess.run(["mcweb", "cores", "2"], capture_output=True, text=True, check=True).stdout.strip()
+    # CORES=<list> keeps the same ones each time, to compare two speeds.
+    cores = os.environ.get("CORES") or subprocess.run(["mcweb", "cores", "2"], capture_output=True, text=True, check=True).stdout.strip()
     command = ["taskset", "-c", cores, "nice", "-n", "10", java, "-Xmx2G"]
     if p["loader"] == "fabric":
         return [*command, "-jar", "server.jar", "nogui"]

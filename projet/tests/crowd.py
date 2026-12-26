@@ -57,7 +57,7 @@ def read_number(stream):
 
 class Player:
     def __init__(self, name, modded):
-        self.modded = modded
+        self.modded, self.distance = modded, 4
         self.name, self.state, self.compressed = name, "login", False
         self.place, self.heading, self.angle = None, (0, 0, 0), 0.0
         self.packets = self.bytes = self.deaths = 0
@@ -120,7 +120,7 @@ class Player:
             self.send(3)
             self.state = "configuration"
             self.send(2, text("minecraft:register") + b"\0".join(f"boundlesscosmos:{name}".encode() for name in CHANNELS))
-            self.send(0, text("fr_fr") + bytes([4]) + number(0) + b"\1\x7f" + number(1) + b"\0\1")
+            self.send(0, text("fr_fr") + bytes([self.distance]) + number(0) + b"\1\x7f" + number(1) + b"\0\1")
         elif packet == 0:
             self.lost = body.read().decode(errors="replace")
 

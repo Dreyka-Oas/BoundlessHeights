@@ -12,6 +12,7 @@ needed. A bug found later becomes a new check here. Results go in `results.md`.
 | `play.py [--only <scene>,...] <cell> <pictures> [mods...]` | The game: survival scenes |
 | `together.py <cell> <pictures>` | A dedicated server and two games: several players, no mod on one side |
 | `crowd.py [--without] [players...]` | A dedicated server (Fabric 1.21.1) with 1, 10, 50 and 100 simulated players: time per tick, memory, network |
+| `limits.py` | A dedicated server (Fabric 1.21.1) with simulated players: far cubes, megabytes of signs, a disk that refuses, damaged files |
 | `speed.py <cell> <pictures> [--without]` | The game: time per tick, with or without the mod |
 | `jars.py [cell...]` | Nothing: reads each jar, its metadata, its texts and the OasCore inside |
 | `oldest.py [cell...]` | A dedicated server on the oldest Fabric loader accepted, then without Fabric API |
@@ -52,3 +53,7 @@ needed. A bug found later becomes a new check here. Results go in `results.md`.
 | 29 | Complete jars | `jars.py` | Icon, licence, OasCore, texts in both languages, right needs | the jar itself |
 | 30 | Oldest Fabric loader | `oldest.py` | The server starts | log |
 | 31 | Fabric API missing | `oldest.py` | Refused at start with a sentence that names Fabric API | log |
+| 32 | Players who see less far than others | `limits.py` | The one who sees far still gets its farthest cubes, the other does not | cubes each connection receives |
+| 33 | A cube with megabytes of text | `limits.py`, `together.py` | Every sign arrives, no message over 1 MB, nobody thrown out | size of the messages, log, picture |
+| 34 | A disk that refuses a cube | `limits.py` | Said in the log, saved by the next save | log, folder, `if block` after a restart |
+| 35 | Damaged files: cubes, list of cubes, index cut short | `limits.py` | Said in the log, that cube alone is empty, the server and the players stay. One copy with the original bytes, no second one at the next start | log, `if block`, bytes of the copy |
