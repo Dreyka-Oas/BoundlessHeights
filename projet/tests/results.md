@@ -8,7 +8,7 @@ Same cores (8 and 10), same input, old and new jar in turn, 3 runs each, median.
 (load 9 to 30 on 12 cores), so only a large and steady gap would mean something. Worst ticks are the least sure: two
 earlier runs of the old jar had 69 and 81 ms all in one place, so the 24 ms below cannot be told from noise.
 
-Dedicated server, Fabric 1.21.1, 10 simulated players, by `crowd.py`. Packets and bytes are per player.
+Dedicated server, Fabric 1.21.1, 10 simulated players, by `players/crowd.py`. Packets and bytes are per player.
 
 | Measure | Before | After |
 |---|---|---|
@@ -22,7 +22,7 @@ Dedicated server, Fabric 1.21.1, 10 simulated players, by `crowd.py`. Packets an
 | All in one place, 8,000 up: tick, worst tick | 3 ms, 24 ms (23 to 92) | 3 ms, 94 ms (71 to 128) |
 | All in one place, 8,000 up: memory | 283 MB | 278 MB |
 | All in one place, 8,000 up: sent | 127 packets/s, 52.9 KB/s | 119 packets/s, 46.1 KB/s |
-| Largest message, cube of 2,048 long signs (`limits.py`) | 2,758 KB, players thrown out | 185 KB, nobody thrown out |
+| Largest message, cube of 2,048 long signs (`players/limits.py`) | 2,758 KB, players thrown out | 185 KB, nobody thrown out |
 
 In the game, Fabric 26.4.1 in single player, by `speed.py`: average tick, then the slowest of 100. Each run makes a new
 world, so the ground differs from run to run.
@@ -110,7 +110,27 @@ Long tests, one cell per loader:
 | Settings (`settings.py`) | 25/25, 0 failed * | 25/25, 0 failed | 25/25, 0 failed |
 
 Also on the last jars: several players on forge-1.21.1, 14/14, 0 failed (the old jar threw out the player who came near
-the signs); `limits.py` on fabric-1.21.1, 25/25, 0 failed.
+the signs); `players/limits.py` on fabric-1.21.1, 25/25, 0 failed.
 
 Pictures read on 2026-12-26: the deep room of the game test on Forge 1.21.8 and NeoForge 26.2, and the first page of the
 settings screen in French and in English on the same two cells (accents right, no cut text, no raw key).
+
+## After the cleaning of the code, 2026-12-26
+
+New jars of the 26 cells, built after the last change of the Java code, and the test scripts in their new folders.
+
+| Test | fabric-26.4.1 | neoforge-1.21.1 | forge-1.20.1 |
+|---|---|---|---|
+| Server (`server.py`) | 146/146, 0 failed | 144/144, 0 failed | 144/144, 0 failed |
+| Game (`client.py`) | 14/14, 0 failed | 14/14, 0 failed | 14/14, 0 failed |
+| Settings (`settings.py`, with the snow of the Sun and the Moon) | 29/29, 0 failed | not run | 29/29, 0 failed |
+| Planets (`server.py --planets`) | 42/42, 0 failed | not run | not run |
+
+Also: `oldest.py` on fabric-26.4.1, `players/limits.py` 25/25 and `players/crowd.py 1 10` on fabric-1.21.1, 0 failed;
+`jar/jars.py` 26/26 cells; `jar/names.py` 0 with the old name.
+
+`play.py` on fabric-26.4.1 is not green: 36 checks passed, 6 failed, and the far corner was not played. The six (placing
+and breaking by hand, sand, lava and water) failed while the friends list of the game covered the screen: the processor
+was full, keys were lost and typed letters acted as shortcuts. The log also had one line not explained yet, "Failed to
+fetch mob spawner entity at (49824, 7, 32)". Not run again for want of processor time: these scenes, `together.py` and
+`speed.py`. The figures above for them are from the jars before the cleaning.
