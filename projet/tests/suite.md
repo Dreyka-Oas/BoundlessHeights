@@ -44,6 +44,8 @@ needed. A bug found later becomes a new check here. Results go in `results.md`.
 | 25 | Server without the mod | `together.py` | A player with the mod joins it and plays as usual | `if entity`, picture |
 | 20 | Sun and Moon | `server.py`, `play.py astres` | Ground, craters, core and underside there; the Sun burns a cow, not a blaze nor a creative player; landing on the Moon does not hurt | `if block`, `data get`, pictures |
 | 21 | Earth, Sun and Moon removed, moved, resized | `settings.py` | A new world is empty, the Moon is at its new place and size | `fill ... replace`, `if block` |
+| 36 | Snow on the Sun and the Moon | `settings.py` | The climate of each is snowy when its setting is on, empty when it is off | `if biome` |
+| 37 | Air | `server.py`, `client.py` | Above the air plants, fires and creatures die, the undead do not, the sky is that of the night; near the ground nothing changes | `if block`, `if entity`, brightness of a picture |
 | 22 | Cave size, lava, amount of ores, time kept loaded | `settings.py` | Ground follows each of them | `fill ... replace` |
 | 23 | Opened without the mod, then with it again | `server.py` | Normal heights whole without it; every block at every height back with it, though the plain game saved the chunks | log, `if block` |
 | 24 | Distances in width and in height | `play.py distances` | Past the simulation height nothing moves, and it goes on when the player comes; "same height" copies the width; the game's own distances follow | sand, cow, hopper with `execute if`, log, picture |

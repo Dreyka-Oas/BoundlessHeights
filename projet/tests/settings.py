@@ -73,6 +73,8 @@ def changed(s, check, folder):
     check("changed: bedrock stays", is_there(s, 0, -64, 0, "minecraft:bedrock"))
     check("changed: no ore below", not any(is_there(s, x, -320, z, f"minecraft:deepslate_{ore}_ore") for x in (0, 16, 32) for z in (0, 16, 32) for ore in ORES))
     check("changed: no cave below", not any(is_there(s, x, y, z, "minecraft:air") for y in (-400, -304, -208) for x in (0, 16, 32) for z in (0, 16, 32)))
+    check("moon without snow", s.soon(lambda: s.passes("if biome 8 3000 8 minecraft:the_void")))
+    check("sun without snow", s.soon(lambda: s.passes("if biome 8 6000 8 minecraft:the_void")))
 
 
 def void(s, check, folder):
@@ -95,6 +97,8 @@ def moved(s, check, folder):
     s.ticks(40)
     check("moon moved", s.soon(lambda: s.passes("if block 8 3000 8 minecraft:stone")))
     check("moon made smaller", s.passes("if block 8 3080 8 minecraft:air") and s.passes("if block 8 2920 8 minecraft:air"))
+    check("snow allowed on the moon", s.soon(lambda: s.passes("if biome 8 3000 8 minecraft:snowy_plains")))
+    check("snow allowed on the sun", s.soon(lambda: s.passes("if biome 8 6000 8 minecraft:snowy_plains")))
     check("huge caves", any(is_there(s, x, y, z, "minecraft:air") for y in (-400, -304) for x in (0, 16, 32) for z in (0, 16, 32)))
     check("no lava below", not any(is_there(s, x, y, z, "minecraft:lava") for y in range(-448, -319, 16) for x in (0, 16, 32) for z in (0, 16, 32)))
 
@@ -117,12 +121,13 @@ def half(folder):
     return 0
 
 
+NEAR_BALLS = {"moonX": 0, "moonY": 3000, "moonRadius": 60, "sunX": 0, "sunY": 6000, "sunRadius": 60}
 VISITS = [
     (None, untouched),
-    (json.dumps({"homeWidth": 2048, "openBedrock": False, "deepOres": False, "deepCaves": False}), changed),
+    (json.dumps({"homeWidth": 2048, "openBedrock": False, "deepOres": False, "deepCaves": False, **NEAR_BALLS}), changed),
     (json.dumps({"generateBelow": False, "homeWidth": 5}), void),
     (json.dumps({"earth": False, "sun": False, "moon": False}), empty),
-    (json.dumps({"moonX": 0, "moonY": 3000, "moonRadius": 60, "caveSize": 300, "deepLava": False}), moved),
+    (json.dumps(NEAR_BALLS | {"moonSnows": True, "sunSnows": True, "caveSize": 300, "deepLava": False}), moved),
     (json.dumps({"homeWidth": -5, "generateBelow": "perhaps", "viewHeight": 9999, "cubesPerTick": 0, "deepOres": False}), wrong),
     ("{ this is not json", broken),
 ]
