@@ -33,9 +33,24 @@ final class RegionFiles implements AutoCloseable {
         if (!open.containsKey(path) && !Files.exists(path)) {
             return null;
         }
-        try (DataInputStream input = file(path).getChunkDataInputStream(place)) {
-            return input == null ? null : NbtIo.read(input);
+        RegionFile file = file(path);
+        if (!file.hasChunk(place)) {
+            return null;
         }
+        CompoundTag tag = null;
+        try (DataInputStream input = file.getChunkDataInputStream(place)) {
+            tag = input == null ? null : NbtIo.read(input);
+        } finally {
+            if (tag == null) {
+                keepDamaged(path, place);
+            }
+        }
+        return tag;
+    }
+
+    /** Copies the file aside: what it holds at this place makes no sense. */
+    synchronized void keepDamaged(Path path, ChunkPos place) {
+        DamagedFiles.keepUnreadable(path, place);
     }
 
     synchronized void write(Path path, ChunkPos place, CompoundTag tag) throws IOException {
@@ -71,6 +86,7 @@ final class RegionFiles implements AutoCloseable {
             open.remove(oldest.getKey());
             closeFile(oldest.getKey(), oldest.getValue());
         }
+        DamagedFiles.checkIndex(path);
         file = Game.openRegion(level, worldName, path, path.getParent());
         open.put(path, file);
         return file;

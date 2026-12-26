@@ -35,11 +35,15 @@ final class CubeKeeper {
             return;
         }
         ChunkPos pos = column.chunk().getPos();
-        store.write(ChunkPlace.x(pos), cube.y(), ChunkPlace.z(pos), CubeData.write(level, column.chunk(), cube));
+        // Marked before the write, so that a failure or a change made meanwhile marks it again.
         cube.setUnsaved(false);
+        store.write(ChunkPlace.x(pos), cube.y(), ChunkPlace.z(pos), CubeData.write(level, column.chunk(), cube), () -> cube.setUnsaved(true));
         if (!column.stored().isListed()) {
-            store.writeList(pos, column.stored().toIntArray());
-            column.stored().setListed();
+            column.stored().setListed(true);
+            store.writeList(pos, column.stored().toIntArray(), () -> {
+                column.stored().setListed(false);
+                cube.setUnsaved(true);
+            });
         }
     }
 

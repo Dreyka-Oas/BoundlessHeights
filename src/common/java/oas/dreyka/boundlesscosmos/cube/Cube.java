@@ -7,7 +7,8 @@ public final class Cube {
     private final int y;
     private final LevelChunkSection section;
     private volatile boolean lit;
-    private boolean unsaved;
+    /** Set again by the thread of the files when a write fails. */
+    private volatile boolean unsaved;
     private long keepUntil;
 
     public Cube(int y, LevelChunkSection section) {

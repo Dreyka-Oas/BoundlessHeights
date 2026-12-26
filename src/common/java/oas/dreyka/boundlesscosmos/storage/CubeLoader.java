@@ -8,6 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import oas.dreyka.boundlesscosmos.BoundlessCosmos;
 import oas.dreyka.boundlesscosmos.compat.Game;
 import oas.dreyka.boundlesscosmos.cube.pos.ChunkPlace;
 import oas.dreyka.boundlesscosmos.cube.Cube;
@@ -71,7 +72,12 @@ public final class CubeLoader {
             ? store.read(ChunkPlace.x(pos), sectionY, ChunkPlace.z(pos))
             : CompletableFuture.completedFuture(null);
         saved.thenApplyAsync(tag -> build(pos, sectionY, tag), Game.workers())
-            .whenComplete((data, error) -> ready.add(new Ready(column, sectionY, data)));
+            .whenComplete((data, error) -> {
+                if (error != null) {
+                    BoundlessCosmos.LOGGER.error("Could not make cube {} {} {}", ChunkPlace.x(pos), sectionY, ChunkPlace.z(pos), error);
+                }
+                ready.add(new Ready(column, sectionY, data));
+            });
         return true;
     }
 
@@ -87,9 +93,12 @@ public final class CubeLoader {
 
     /** Any thread. Null when the cube was announced but nothing readable is left of it. */
     private CubeData build(ChunkPos pos, int sectionY, CompoundTag tag) {
-        CubeData data = tag == null ? null : CubeData.read(level, sectionY, tag);
         int x = ChunkPlace.x(pos);
         int z = ChunkPlace.z(pos);
+        CubeData data = tag == null ? null : CubeData.read(level, sectionY, tag);
+        if (tag != null && data == null) {
+            store.keepDamaged(x, sectionY, z);
+        }
         if (data != null || !ground.isMade(x, sectionY, z)) {
             return data;
         }

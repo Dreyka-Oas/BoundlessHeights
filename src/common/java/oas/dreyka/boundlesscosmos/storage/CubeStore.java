@@ -18,6 +18,9 @@ import oas.dreyka.boundlesscosmos.cube.pos.ChunkPlace;
  * <p>One thread does all the reading and writing of cubes, in order: a cube read right after being written is never
  * stale.
  *
+ * <p>A damaged file makes the game throw more than IOException: whatever happens while reading or writing is logged, and
+ * costs that cube only. The damaged file is copied aside first ({@link DamagedFiles}).
+ *
  * <p>The folder "columns" lists the cubes of each chunk. The chunk file has that list too, but the plain game drops it
  * when someone opens the world without the mod: this copy is what finds the cubes again.
  */
@@ -52,19 +55,26 @@ public final class CubeStore implements AutoCloseable {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 return cubes.read(cubeFile(x, y, z), place(x, y, z));
-            } catch (IOException e) {
+            } catch (IOException | RuntimeException e) {
                 BoundlessCosmos.LOGGER.error("Could not read cube {} {} {}", x, y, z, e);
                 return null;
             }
         }, worker);
     }
 
-    public void write(int x, int y, int z, CompoundTag tag) {
+    /** Copies the file of a cube aside, before any write asked from now on: what was read there is not a cube. */
+    void keepDamaged(int x, int y, int z) {
+        worker.execute(() -> cubes.keepDamaged(cubeFile(x, y, z), place(x, y, z)));
+    }
+
+    /** The last action runs on the thread of the files, when nothing could be written. */
+    public void write(int x, int y, int z, CompoundTag tag, Runnable onFailure) {
         worker.execute(() -> {
             try {
                 cubes.write(cubeFile(x, y, z), place(x, y, z), tag);
-            } catch (IOException e) {
+            } catch (IOException | RuntimeException e) {
                 BoundlessCosmos.LOGGER.error("Could not save cube {} {} {}", x, y, z, e);
+                onFailure.run();
             }
         });
     }
@@ -74,20 +84,24 @@ public final class CubeStore implements AutoCloseable {
         try {
             CompoundTag tag = columns.read(listFile(chunk), chunk);
             return tag != null && tag.get(CUBES) instanceof IntArrayTag list ? list.getAsIntArray() : new int[0];
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             BoundlessCosmos.LOGGER.error("Could not read the list of cubes of chunk {}", chunk, e);
             return new int[0];
         }
     }
 
-    public void writeList(ChunkPos chunk, int[] heights) {
+    /** As for a cube. */
+    public void writeList(ChunkPos chunk, int[] heights, Runnable onFailure) {
         CompoundTag tag = new CompoundTag();
         tag.putIntArray(CUBES, heights);
         worker.execute(() -> {
+            // Most lists are written without having been read since the start: reading copies a damaged one aside.
+            readList(chunk);
             try {
                 columns.write(listFile(chunk), chunk, tag);
-            } catch (IOException e) {
+            } catch (IOException | RuntimeException e) {
                 BoundlessCosmos.LOGGER.error("Could not save the list of cubes of chunk {}", chunk, e);
+                onFailure.run();
             }
         });
     }

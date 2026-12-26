@@ -3,10 +3,11 @@ package oas.dreyka.boundlesscosmos.cube;
 import it.unimi.dsi.fastutil.ints.IntIterator;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 
-/** Sections of one chunk whose cube was changed by someone, so it is on disk or about to be. World thread only. */
+/** Sections of one chunk whose cube was changed by someone, so it is on disk or about to be. World thread only, but for the list. */
 public final class StoredCubes {
     private final IntOpenHashSet sections = new IntOpenHashSet();
-    private boolean listed;
+    /** Taken back by the thread of the files when a write fails. */
+    private volatile boolean listed;
 
     public boolean contains(int sectionY) {
         return sections.contains(sectionY);
@@ -60,7 +61,7 @@ public final class StoredCubes {
         return listed;
     }
 
-    public void setListed() {
-        listed = true;
+    public void setListed(boolean value) {
+        listed = value;
     }
 }
