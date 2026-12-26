@@ -11,14 +11,24 @@ needed. A bug found later becomes a new check here. Results go in `results.md`.
 | `client.py <cell> <pictures> [mods...]` | The game: builds, leaves the world, opens it again |
 | `play.py [--only <scene>,...] <cell> <pictures> [mods...]` | The game: survival scenes |
 | `together.py <cell> <pictures>` | A dedicated server and two games: several players, no mod on one side |
-| `crowd.py [--without] [players...]` | A dedicated server (Fabric 1.21.1) with 1, 10, 50 and 100 simulated players: time per tick, memory, network |
-| `limits.py` | A dedicated server (Fabric 1.21.1) with simulated players: far cubes, megabytes of signs, a disk that refuses, damaged files |
+| `players/crowd.py [--without] [players...]` | A dedicated server (Fabric 1.21.1) with 1, 10, 50 and 100 simulated players: time per tick, memory, network |
+| `players/limits.py` | A dedicated server (Fabric 1.21.1) with simulated players: far cubes, megabytes of signs, a disk that refuses, damaged files |
 | `speed.py <cell> <pictures> [--without]` | The game: time per tick, with or without the mod |
-| `jars.py [cell...]` | Nothing: reads each jar, its metadata, its texts and the OasCore inside |
+| `jar/jars.py [cell...]` | Nothing: reads each jar, its metadata, its texts and the OasCore inside |
 | `oldest.py [cell...]` | A dedicated server on the oldest Fabric loader accepted, then without Fabric API |
-| `MixinCheck.java` | Nothing: reads the jar and checks that each mixin finds its target |
+| `jar/names.py` | Nothing: looks for the old name of the mod in the tracked files |
+| `jar/MixinCheck.java` | Nothing: reads the jar and checks that each mixin finds its target |
 
 `cell` is `<loader>-<minecraft>`, for example `neoforge-1.21.1`; none = all 26. One game or server at a time.
+
+| Folder | What it holds |
+|---|---|
+| here | The scripts started by hand |
+| `lib/` | What they share: versions, server, game, picture |
+| `on_server/` | The checks made through the console of a server |
+| `in_game/` | The scenes played in the game |
+| `players/` | Simulated players, and the scripts that use them |
+| `jar/` | What reads the jars and the files, without starting anything |
 
 | N° | Feature | Run | Expected | How it is checked |
 |---|---|---|---|---|
@@ -49,13 +59,13 @@ needed. A bug found later becomes a new check here. Results go in `results.md`.
 | 22 | Cave size, lava, amount of ores, time kept loaded | `settings.py` | Ground follows each of them | `fill ... replace` |
 | 23 | Opened without the mod, then with it again | `server.py` | Normal heights whole without it; every block at every height back with it, though the plain game saved the chunks | log, `if block` |
 | 24 | Distances in width and in height | `play.py distances` | Past the simulation height nothing moves, and it goes on when the player comes; "same height" copies the width; the game's own distances follow | sand, cow, hopper with `execute if`, log, picture |
-| 26 | A crowd | `crowd.py`, `crowd.py --without` | Each player gets its own cubes and nobody else's; they die, visit the Nether, leave and come back where they were; under 50 ms per tick | `tick query`, `if block`, what each connection receives |
+| 26 | A crowd | `players/crowd.py`, `players/crowd.py --without` | Each player gets its own cubes and nobody else's; they die, visit the Nether, leave and come back where they were; under 50 ms per tick | `tick query`, `if block`, what each connection receives |
 | 27 | Lithium, C2ME | `OTHER_MODS="<jars>" server.py <cell>` | The whole server suite passes beside them | log, `if block` |
 | 28 | Sodium, Embeddium, Rubidium | game started by hand with one of them | Refused at start with a sentence that names the mod | log |
-| 29 | Complete jars | `jars.py` | Icon, licence, OasCore, texts in both languages, right needs | the jar itself |
+| 29 | Complete jars | `jar/jars.py` | Icon, licence, OasCore, texts in both languages, right needs | the jar itself |
 | 30 | Oldest Fabric loader | `oldest.py` | The server starts | log |
 | 31 | Fabric API missing | `oldest.py` | Refused at start with a sentence that names Fabric API | log |
-| 32 | Players who see less far than others | `limits.py` | The one who sees far still gets its farthest cubes, the other does not | cubes each connection receives |
-| 33 | A cube with megabytes of text | `limits.py`, `together.py` | Every sign arrives, no message over 1 MB, nobody thrown out | size of the messages, log, picture |
-| 34 | A disk that refuses a cube | `limits.py` | Said in the log, saved by the next save | log, folder, `if block` after a restart |
-| 35 | Damaged files: cubes, list of cubes, index cut short | `limits.py` | Said in the log, that cube alone is empty, the server and the players stay. One copy with the original bytes, no second one at the next start | log, `if block`, bytes of the copy |
+| 32 | Players who see less far than others | `players/limits.py` | The one who sees far still gets its farthest cubes, the other does not | cubes each connection receives |
+| 33 | A cube with megabytes of text | `players/limits.py`, `together.py` | Every sign arrives, no message over 1 MB, nobody thrown out | size of the messages, log, picture |
+| 34 | A disk that refuses a cube | `players/limits.py` | Said in the log, saved by the next save | log, folder, `if block` after a restart |
+| 35 | Damaged files: cubes, list of cubes, index cut short | `players/limits.py` | Said in the log, that cube alone is empty, the server and the players stay. One copy with the original bytes, no second one at the next start | log, `if block`, bytes of the copy |

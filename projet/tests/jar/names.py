@@ -1,9 +1,11 @@
+import pathlib
 import re
 import subprocess
 import sys
 import zipfile
 
-from server import ROOT
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from lib.cells import ROOT
 
 OLD = re.compile(rb"boundless[ _-]?(heights|y)(?![a-z])", re.I)
 

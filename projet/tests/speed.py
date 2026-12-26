@@ -5,14 +5,13 @@ CORES=<list> keeps the same cores each time, to compare two jars.
 Prints the time to enter the world, then the time per tick of the server: at rest, going up and down, at rest far above.
 """
 import os
+import pathlib
 import re
 import sys
 import time
-import pathlib
 
-sys.path.insert(0, str(pathlib.Path(__file__).parent))
-import client
-from client import Game
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from lib.game import Game
 
 
 class Speed(Game):
@@ -32,9 +31,8 @@ class Speed(Game):
 
 if __name__ == "__main__":
     without = "--without" in sys.argv
-    cell, client.PICTURES = sys.argv[1], pathlib.Path(sys.argv[2])
-    client.PICTURES.mkdir(parents=True, exist_ok=True)
-    game = Speed(cell, [])
+    cell = sys.argv[1]
+    game = Speed(cell, pathlib.Path(sys.argv[2]), [])
     if without:
         game.mods = ["fabric-api"] if cell.startswith("fabric") else []
     began = time.monotonic()

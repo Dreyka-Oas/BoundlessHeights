@@ -1,21 +1,18 @@
 """Starts the Fabric jars with the oldest loader they claim to accept, then without Fabric API. usage: oldest.py [cell...]"""
+import pathlib
 import sys
 
-import server
-
-SERVERS = server.SERVERS.parent / "oldest"
-properties = server.properties
-
-
-def on_oldest_loader(cell):
-    p = properties(cell)
-    return p | {"loader_version": p["loader_minimum"]}
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from lib.cells import all_cells, properties
+from lib.console import Server, alarms
+from lib.launch import wait_for_room
+from lib.setup import prepare
 
 
 def start(ready, pattern, log):
     command, folder, old = ready
-    server.wait_for_room(250)
-    game = server.Server(command, folder, folder / log, old)
+    wait_for_room(250)
+    game = Server(command, folder, folder / log, old)
     try:
         return game.wait(pattern, 300), game.lines
     finally:
@@ -23,9 +20,10 @@ def start(ready, pattern, log):
 
 
 def faults(cell):
-    ready = server.prepare(cell, False)
+    p = properties(cell)
+    ready = prepare(cell, "oldest", p=p | {"loader_version": p["loader_minimum"]})
     found, lines = start(ready, r"Done \(", "oldest.log")
-    bad = server.alarms(lines) if found else ["does not start on the oldest loader", *(line.strip()[:250] for line in lines if "Caused by" in line)]
+    bad = alarms(lines) if found else ["does not start on the oldest loader", *(line.strip()[:250] for line in lines if "Caused by" in line)]
     next((ready[1] / "mods").glob("fabric-api-*.jar")).unlink()
     # The loader must name what is missing; a crash would tell the player nothing.
     if not start(ready, r"boundlesscosmos.*fabric-api|fabric-api.*missing", "no-api.log")[0]:
@@ -34,8 +32,7 @@ def faults(cell):
 
 
 def main():
-    server.SERVERS, server.properties = SERVERS, on_oldest_loader
-    cells = sys.argv[1:] or [cell for cell in server.all_cells() if cell.startswith("fabric-")]
+    cells = sys.argv[1:] or [cell for cell in all_cells() if cell.startswith("fabric-")]
     wrong = 0
     for cell in cells:
         bad = faults(cell)

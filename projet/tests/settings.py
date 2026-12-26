@@ -3,18 +3,16 @@
 usage: settings.py [cell...]      cell = loader-version, for example fabric-26.4.1; none = all
 """
 import json
-import re
+import pathlib
 import sys
 import time
 
-import server
-from client import wait_for_room
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from lib.cells import all_cells
+from lib.console import Report, Server, alarms
+from lib.launch import wait_for_room
+from lib.setup import DEFAULTS, half, prepare, settings_file
 
-DEFAULTS = {"homeWidth": 100000, "generateBelow": True, "openBedrock": True, "deepCaves": True, "deepOres": True,
-            "caveSize": 100, "deepLava": True, "oreAmount": 100, "earth": True, "spaceGravity": 100,
-            "sun": True, "sunX": -60000, "sunY": 2000, "sunZ": 0, "sunRadius": 1500, "sunGravity": 100, "sunBurns": True,
-            "moon": True, "moonX": 60000, "moonY": 2000, "moonZ": 0, "moonRadius": 500, "moonGravity": 16, "moonSnows": False, "sunSnows": False, "weatherTop": 192, "air": True, "airTop": 1000, "airSeconds": 30, "airDamage": 2, "playersSuffocate": True, "creaturesSuffocate": True, "plantsNeedAir": True, "fireNeedsAir": True, "keepSeconds": 10,
-            "sameHeight": False, "viewWidth": 0, "viewHeight": 8, "simulationWidth": 0, "simulationHeight": 8, "cubesPerTick": 48}
 ORES = ("coal", "iron", "copper", "gold", "redstone", "lapis", "diamond", "emerald")
 
 
@@ -25,7 +23,7 @@ def values(folder):
     def walk(part):
         for key, value in part.items():
             walk(value) if isinstance(value, dict) else found.__setitem__(key, value)
-    walk(json.loads(server.settings_file(folder).read_text()))
+    walk(json.loads(settings_file(folder).read_text()))
     return {key: found.get(key) for key in DEFAULTS}
 
 
@@ -36,13 +34,13 @@ def is_there(s, place, block):
 
 
 def visit(cell, setup, look, check):
-    command, folder, old = server.prepare(cell, False)
-    file = server.settings_file(folder)
+    command, folder, old = prepare(cell)
+    file = settings_file(folder)
     file.parent.mkdir(parents=True)
     if setup is not None:
         file.write_text(setup)
     wait_for_room(250)
-    s = server.Server(command, folder, folder / f"settings-{look.__name__}.log", old)
+    s = Server(command, folder, folder / f"settings-{look.__name__}.log", old)
     try:
         if not s.wait(r"Done \(", 300):
             check(f"{look.__name__}: the server does not start", False)
@@ -53,13 +51,13 @@ def visit(cell, setup, look, check):
         look(s, check, folder)
     finally:
         s.stop()
-    check.bad += [f"{look.__name__}: {line}" for line in server.alarms(s.lines) if "oascore" not in line.lower()]
+    check.bad += [f"{look.__name__}: {line}" for line in alarms(s.lines) if "oascore" not in line.lower()]
 
 
 def untouched(s, check, folder):
     check("file written with the defaults", values(folder) == DEFAULTS)
-    check("explanation written", "homeWidth" in server.settings_file(folder).with_suffix(".md").read_text())
-    check("no raw name in the explanation", "boundlesscosmos.config" not in server.settings_file(folder).with_suffix(".md").read_text())
+    check("explanation written", "homeWidth" in settings_file(folder).with_suffix(".md").read_text())
+    check("no raw name in the explanation", "boundlesscosmos.config" not in settings_file(folder).with_suffix(".md").read_text())
     check("default: planet 100,000 wide", half(folder) == 50000)
     check("default: no bedrock", not is_there(s, (0, -64, 0), "minecraft:bedrock"))
     check("default: ores below", any(is_there(s, (x, -320, z), f"minecraft:deepslate_{ore}_ore") for x in (0, 16, 32) for z in (0, 16, 32) for ore in ORES))
@@ -112,13 +110,6 @@ def broken(s, check, folder):
     check("broken: old file kept aside", any((folder / "config/oas/boundlesscosmos/backup").glob("*")))
 
 
-def half(folder):
-    for file in server.planet_files(folder):
-        if file.exists():
-            return int(re.search(r"half=(-?\d+)", file.read_text())[1])
-    return 0
-
-
 NEAR_BALLS = {"moonX": 0, "moonY": 3000, "moonRadius": 60, "sunX": 0, "sunY": 6000, "sunRadius": 60}
 VISITS = [
     (None, untouched),
@@ -132,10 +123,10 @@ VISITS = [
 
 
 def main():
-    cells = sys.argv[1:] or server.all_cells()
+    cells = sys.argv[1:] or all_cells()
     failed = 0
     for cell in cells:
-        started, check = time.time(), server.Report()
+        started, check = time.time(), Report()
         for setup, look in VISITS:
             try:
                 visit(cell, setup, look, check)

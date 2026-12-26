@@ -3,62 +3,22 @@ signs, a disk that refuses a cube, damaged files.
 
 usage: limits.py      Fabric 1.21.1, with the simulated players of crowd.py
 """
-import io
-import sys
-import time
-import zlib
 import asyncio
 import pathlib
+import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).parent))
-import crowd
-import server
-from crowd import CELL, PORT, Player, read_number
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from lib.console import Report, Server
+from lib.setup import prepare
+from players.damage import copies, damage
+from players.player import CELL, PORT
+from players.watcher import Watcher, enter, until
 
 WIDE, NARROW = 12, 3
 HIGH, SIGNS, BLOCKED, CUT = 3000, 5000, 40000, 20000
 # The most the game accepts in a message of a mod.
 MOST = 1024 * 1024
 LETTERS = 300
-
-
-class Watcher(Player):
-    """Reads its cubes to the end: how large they are, and how many signs came with them or after them."""
-
-    def __init__(self, name, distance):
-        super().__init__(name, True)
-        self.distance = distance
-        self.largest = self.signs = 0
-
-    def take(self, data):
-        stream = io.BytesIO(data)
-        if self.compressed:
-            stream = io.BytesIO(zlib.decompress(data[stream.tell():]) if read_number(stream) else data[stream.tell():])
-        size, start = len(stream.getvalue()), stream.tell()
-        packet = read_number(stream)
-        if self.state == "play" and packet == 7:
-            self.signs += 1
-        if self.state == "play" and packet == 25 and stream.read(read_number(stream)) == b"boundlesscosmos:cube":
-            self.largest = max(self.largest, size)
-            for _ in range(3):
-                read_number(stream)
-            for _ in range(3):  # blocks, light of the sky, light of the lamps
-                stream.read(read_number(stream))
-            self.signs += read_number(stream)
-        stream.seek(start)
-        getattr(self, "in_" + self.state)(read_number(stream), stream)
-
-
-async def enter(player):
-    player.task = asyncio.create_task(player.play())
-    await asyncio.wait_for(player.inside.wait(), 90)
-
-
-async def until(condition, seconds):
-    end = time.time() + seconds
-    while not condition() and time.time() < end:
-        await asyncio.sleep(0.2)
-    return condition()
 
 
 async def two_distances(s, check):
@@ -103,22 +63,6 @@ def refused_by_the_disk(s, check, cubes):
     check("it is saved the next time", folder.is_dir())
 
 
-def damage(file):
-    """Cuts in half what is saved at each place of a region file, in a form that still unpacks."""
-    data, count = bytearray(file.read_bytes()), 0
-    for place in range(0, 4096, 4):
-        start = int.from_bytes(data[place:place + 3], "big") * 4096
-        if start:
-            size = int.from_bytes(data[start:start + 4], "big")
-            assert data[start + 4] == 2, "not zlib"
-            plain = zlib.decompress(data[start + 5:start + 4 + size])
-            half = zlib.compress(plain[:len(plain) // 2])
-            data[start:start + 5 + len(half)] = (len(half) + 1).to_bytes(4, "big") + b"\2" + half
-            count += 1
-    file.write_bytes(data)
-    return count
-
-
 async def damaged_file(s, check):
     s.ask("forceload add 0 0", "force loaded|Marked")
     check("block of the cube saved late is there", s.soon(lambda: s.block((8, BLOCKED, 8), "minecraft:gold_block"), 30))
@@ -147,10 +91,6 @@ def damage_all(cubes):
     return {file: file.read_bytes() for file in (signs, lists, short)}
 
 
-def copies(file):
-    return [copy.read_bytes() for copy in file.parent.glob(file.name + ".damaged-*")]
-
-
 async def quiet_visit(s):
     s.ask("forceload add 0 0", "force loaded|Marked")
     s.ticks(100)
@@ -169,7 +109,7 @@ async def first_visit(s, check, cubes):
 
 def visit(ready, name, play):
     command, folder, old = ready
-    s = server.Server(command, folder, folder / f"{name}.log", old)
+    s = Server(command, folder, folder / f"{name}.log", old)
     try:
         assert s.wait(r"Done \(", 240), "the server did not start"
         asyncio.run(play(s))
@@ -179,13 +119,11 @@ def visit(ready, name, play):
 
 
 if __name__ == "__main__":
-    server.SERVERS = server.SERVERS.parent / "limits"
-    ready = server.prepare(CELL, False)
+    ready = prepare(CELL, "limits")
     folder = ready[1]
     with open(folder / "server.properties", "a") as properties:
         properties.write(f"server-port={PORT + 1}\nview-distance={WIDE}\nallow-flight=true\n")
-    crowd.PORT = PORT + 1
-    check = server.Report(loud=True)
+    check = Report(loud=True)
     cubes = folder / "world/boundlesscosmos"
     visit(ready, "first", lambda s: first_visit(s, check, cubes))
     damaged = damage_all(cubes)
