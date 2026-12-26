@@ -15,9 +15,6 @@ public final class Settings {
     /** A planet narrower than this has no room for the place where players appear. */
     private static final int NARROWEST_HOME = 1024;
 
-    /** A ceiling this high leaves the weather of the game as it is. */
-    private static final int FARTHEST_WEATHER = 2_000_000_000;
-
     private static final OptionGroup WORLD = OPTIONS.rules("world");
     private static final IntOption HOME_WIDTH = WORLD.integer("homeWidth", 100_000, 0, 2_000_000_000);
     private static final BoolOption GENERATE_BELOW = WORLD.bool("generateBelow", true);
@@ -36,18 +33,9 @@ public final class Settings {
     private static final BallOptions MOON = BallOptions.of(PLANETS, "moon", SkyPlan.DEFAULT.moon());
 
     private static final OptionGroup WEATHER = OPTIONS.rules("weather");
-    private static final IntOption WEATHER_TOP = WEATHER.integer("weatherTop", SkyPlan.CLOUD_HEIGHT, -FARTHEST_WEATHER, FARTHEST_WEATHER);
+    private static final IntOption WEATHER_TOP = WEATHER.integer("weatherTop", SkyPlan.CLOUD_HEIGHT, -AirSettings.HIGHEST_TOP, AirSettings.HIGHEST_TOP);
 
-    private static final OptionGroup AIR = OPTIONS.rules("air");
-    private static final BoolOption AIR_MATTERS = AIR.bool("air", true);
-    private static final IntOption AIR_TOP = AIR.integer("airTop", 1000, -FARTHEST_WEATHER, FARTHEST_WEATHER);
-    private static final IntOption AIR_SECONDS = AIR.integer("airSeconds", 30, 1, 3600);
-    private static final IntOption AIR_DAMAGE = AIR.integer("airDamage", 2, 0, 1000);
-    private static final BoolOption PLAYERS_SUFFOCATE = AIR.bool("playersSuffocate", true);
-    private static final BoolOption CREATURES_SUFFOCATE = AIR.bool("creaturesSuffocate", true);
-    private static final BoolOption AIRLESS_NIGHT = AIR.bool("airlessNight", true);
-    private static final BoolOption PLANTS_NEED_AIR = AIR.bool("plantsNeedAir", true);
-    private static final BoolOption FIRE_NEEDS_AIR = AIR.bool("fireNeedsAir", true);
+    private static final AirSettings AIR = new AirSettings(OPTIONS.rules("air"));
 
     /** What the picture of the game can hold above and below the eyes. */
     public static final int HIGHEST_VIEW = 24;
@@ -86,43 +74,8 @@ public final class Settings {
         return new SkyPlan(SUN.read(), MOON.read(), SPACE_GRAVITY.get(), WEATHER_TOP.get());
     }
 
-    public static boolean airlessNight() {
-        return AIRLESS_NIGHT.get();
-    }
-
-    public static boolean airMatters() {
-        return AIR_MATTERS.get();
-    }
-
-    /** Height from which the ground of the world itself has no air left. */
-    public static int airTop() {
-        return AIR_TOP.get();
-    }
-
-    /** How long a player lasts without air. */
-    public static int airSeconds() {
-        return AIR_SECONDS.get();
-    }
-
-    /** Hearts lost each second without air, in half hearts. */
-    public static int airDamage() {
-        return AIR_DAMAGE.get();
-    }
-
-    public static boolean playersSuffocate() {
-        return PLAYERS_SUFFOCATE.get();
-    }
-
-    public static boolean creaturesSuffocate() {
-        return CREATURES_SUFFOCATE.get();
-    }
-
-    public static boolean plantsNeedAir() {
-        return PLANTS_NEED_AIR.get();
-    }
-
-    public static boolean fireNeedsAir() {
-        return FIRE_NEEDS_AIR.get();
+    public static AirSettings air() {
+        return AIR;
     }
 
     public static boolean sunBurns() {

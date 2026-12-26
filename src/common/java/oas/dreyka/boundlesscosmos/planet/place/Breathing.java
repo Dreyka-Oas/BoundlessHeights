@@ -30,7 +30,7 @@ public final class Breathing {
 
     /** Whether a creature of this kind could stay alive at this place. */
     public static boolean canLive(ServerLevel level, EntityType<?> type, BlockPos pos) {
-        return !Settings.creaturesSuffocate() || airless(type) || Air.at(level, pos);
+        return !Settings.air().creaturesSuffocate() || airless(type) || Air.at(level, pos);
     }
 
     @SuppressWarnings("deprecation")
@@ -58,10 +58,10 @@ public final class Breathing {
     }
 
     private static int breathe(ServerLevel level, ServerPlayer player, int spent) {
-        int capacity = Settings.airSeconds() * TICKS_PER_SECOND;
+        int capacity = Settings.air().seconds() * TICKS_PER_SECOND;
         boolean air = Air.at(level, player.blockPosition());
-        Network.send(player, new NightMessage(!air && Settings.airlessNight()));
-        boolean safe = air || player.getAbilities().invulnerable || !Settings.playersSuffocate();
+        Network.send(player, new NightMessage(!air && Settings.air().airlessNight()));
+        boolean safe = air || player.getAbilities().invulnerable || !Settings.air().playersSuffocate();
         int now = safe ? Math.max(0, spent - CHECK_TICKS * REFILL_SPEED) : Math.min(capacity, spent + CHECK_TICKS);
         if (!safe && now == capacity && isDue(player)) {
             hurt(player);
@@ -77,6 +77,6 @@ public final class Breathing {
     }
 
     private static void hurt(LivingEntity entity) {
-        entity.hurt(entity.damageSources().generic(), Settings.airDamage());
+        entity.hurt(entity.damageSources().generic(), Settings.air().damage());
     }
 }

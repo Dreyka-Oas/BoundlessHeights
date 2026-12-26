@@ -19,12 +19,12 @@ public final class AirBlocks {
     }
 
     public static boolean needsAir(BlockState state) {
-        return Settings.plantsNeedAir() && state.is(PLANTS) || Settings.fireNeedsAir() && state.is(FLAMES);
+        return Settings.air().plantsNeedAir() && state.is(PLANTS) || Settings.air().fireNeedsAir() && state.is(FLAMES);
     }
 
     /** @return true when the block had no air and is gone, so that nothing else happens to it */
     public static boolean suffocate(ServerLevel level, BlockPos pos, BlockState state) {
-        boolean turf = Settings.plantsNeedAir() && (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MYCELIUM));
+        boolean turf = Settings.air().plantsNeedAir() && (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MYCELIUM));
         if (!turf && !needsAir(state) || Air.at(level, pos)) {
             return false;
         }

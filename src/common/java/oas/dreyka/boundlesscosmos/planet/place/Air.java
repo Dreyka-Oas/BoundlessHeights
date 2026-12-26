@@ -12,10 +12,10 @@ public final class Air {
     }
 
     public static boolean at(Level level, BlockPos pos) {
-        if (!Settings.airMatters()) {
+        if (!Settings.air().matters()) {
             return true;
         }
         Surroundings place = Planets.at(level, pos.getX(), pos.getY(), pos.getZ());
-        return place == null ? pos.getY() < Settings.airTop() : place.air();
+        return place == null ? pos.getY() < Settings.air().top() : place.air();
     }
 }
