@@ -58,8 +58,6 @@ public final class WorldGround {
         others.apply(plan);
     }
 
-    // What a place is like
-
     /** Null where nothing differs from the normal game. */
     public Surroundings at(int x, int y, int z) {
         Planet planet = others.containing(x, y, z);
@@ -83,8 +81,6 @@ public final class WorldGround {
     private Optional<Holder<Biome>> find(ResourceKey<Biome> key) {
         return level.registryAccess().lookupOrThrow(Registries.BIOME).get(key).map(biome -> biome);
     }
-
-    // Ground nobody visited yet
 
     /** Is this section under the normal range, inside the world's own planet? */
     public boolean isDeep(int x, int sectionY, int z) {
