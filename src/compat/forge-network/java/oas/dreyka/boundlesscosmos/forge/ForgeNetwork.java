@@ -15,8 +15,8 @@ import oas.dreyka.boundlesscosmos.net.Network;
 
 /** The messages of the mod over the channels of Forge. */
 final class ForgeNetwork {
-    /** A client with the mod can join a server without it; Forge itself refuses the opposite. */
-    private static final SimpleChannel CHANNEL = ChannelBuilder.named(Game.id("main")).networkProtocolVersion(1).optionalServer().simpleChannel();
+    /** A client with the mod can join a server without it, never the opposite: Forge reads the two "optional" the other way round. */
+    private static final SimpleChannel CHANNEL = ChannelBuilder.named(Game.id("main")).networkProtocolVersion(1).optionalClient().simpleChannel();
     private static final ConfigurationTask.Type GREETING = new ConfigurationTask.Type("boundlesscosmos:hello");
 
     private ForgeNetwork() {
