@@ -27,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LightEngineMixin implements CubeLightEngine {
     /** Blocks of one section, counted by x, then z, then y. */
     @Unique
-    private static final int BOUNDLESS_COSMOS$BLOCKS = 16 * 16 * 16;
+    private static final int BOUNDLESSCOSMOS$BLOCKS = 16 * 16 * 16;
 
     @Shadow
     @Final
@@ -53,7 +53,7 @@ public abstract class LightEngineMixin implements CubeLightEngine {
         if (levels.boundlesscosmos$layer(pos.asLong()).isEmpty() && !boundlesscosmos$hasSources(pos, section, sky) && !litSides.any()) {
             return;
         }
-        for (int i = 0; i < BOUNDLESS_COSMOS$BLOCKS; i++) {
+        for (int i = 0; i < BOUNDLESSCOSMOS$BLOCKS; i++) {
             int x = i & 15;
             int y = i >> 8;
             int z = i >> 4 & 15;
@@ -89,7 +89,7 @@ public abstract class LightEngineMixin implements CubeLightEngine {
     private void boundlesscosmos$joinNeighbors(LightStorage levels, SectionPos pos) {
         SkyEdges sky = boundlesscosmos$skyAround(pos);
         LitSides litSides = new LitSides(levels, pos);
-        for (int i = 0; i < BOUNDLESS_COSMOS$BLOCKS; i++) {
+        for (int i = 0; i < BOUNDLESSCOSMOS$BLOCKS; i++) {
             int x = i & 15;
             int y = i >> 8;
             int z = i >> 4 & 15;

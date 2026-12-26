@@ -11,6 +11,6 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 public abstract class WorldBorderMixin {
     @ModifyConstant(method = "<init>*", constant = @Constant(intValue = 29999984))
     private int boundlesscosmos$furthest(int normal) {
-        return WidePos.LIMIT - 16;
+        return WidePos.BORDER;
     }
 }

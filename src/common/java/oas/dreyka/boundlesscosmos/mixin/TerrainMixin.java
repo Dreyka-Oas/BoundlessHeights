@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LevelChunk.class)
 public abstract class TerrainMixin {
     /** The game scatters its bedrock over the five lowest layers. */
-    private static final int BOUNDLESS_COSMOS$BEDROCK_LAYERS = 5;
+    private static final int BOUNDLESSCOSMOS$BEDROCK_LAYERS = 5;
 
     @Inject(method = "<init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ProtoChunk;Lnet/minecraft/world/level/chunk/LevelChunk$PostLoadProcessor;)V", at = @At("TAIL"))
     private void boundlesscosmos$openFloor(ServerLevel level, ProtoChunk generated, LevelChunk.PostLoadProcessor postLoad, CallbackInfo info) {
@@ -26,7 +26,7 @@ public abstract class TerrainMixin {
         if (rock == null || !Settings.openBedrock() || !lowest.maybeHas(state -> state.is(Blocks.BEDROCK))) {
             return;
         }
-        for (int i = 0; i < BOUNDLESS_COSMOS$BEDROCK_LAYERS << 8; i++) {
+        for (int i = 0; i < BOUNDLESSCOSMOS$BEDROCK_LAYERS << 8; i++) {
             if (lowest.getBlockState(i & 15, i >> 8, i >> 4 & 15).is(Blocks.BEDROCK)) {
                 lowest.setBlockState(i & 15, i >> 8, i >> 4 & 15, rock, false);
             }

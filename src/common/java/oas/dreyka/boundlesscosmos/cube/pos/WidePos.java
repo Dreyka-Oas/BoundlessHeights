@@ -18,6 +18,8 @@ public final class WidePos {
      * together to find a middle, and that sum has to fit too.
      */
     public static final int LIMIT = 1_000_000_000;
+    /** Where the border of the world stands: one chunk before the furthest block. */
+    public static final int BORDER = LIMIT - 16;
     public static final int SECTION_LIMIT = LIMIT >> 4;
 
     private static final long BLOCK_MASK = (1L << Zones.SHIFT) - 1;

@@ -15,6 +15,6 @@ public abstract class MinecraftServerMixin {
 
     @ModifyReturnValue(method = "getAbsoluteMaxWorldSize", at = @At("RETURN"))
     private int boundlesscosmos$largerWorld(int size) {
-        return size >= BOUNDLESSCOSMOS$LARGEST ? WidePos.LIMIT - 16 : size;
+        return size >= BOUNDLESSCOSMOS$LARGEST ? WidePos.BORDER : size;
     }
 }
