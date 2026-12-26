@@ -5,7 +5,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.attribute.EnvironmentAttribute;
 import net.minecraft.world.attribute.EnvironmentAttributeSystem;
 import net.minecraft.world.attribute.EnvironmentAttributes;
-import oas.dreyka.boundlesscosmos.client.ClientNight;
+import oas.dreyka.boundlesscosmos.client.air.ClientNight;
 import oas.dreyka.boundlesscosmos.compat.NightColors;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

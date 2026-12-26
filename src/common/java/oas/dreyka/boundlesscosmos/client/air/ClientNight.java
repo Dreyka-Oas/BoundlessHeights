@@ -1,4 +1,4 @@
-package oas.dreyka.boundlesscosmos.client;
+package oas.dreyka.boundlesscosmos.client.air;
 
 /** Whether the server last said that the player is where there is no air. */
 public final class ClientNight {
@@ -7,7 +7,7 @@ public final class ClientNight {
     private ClientNight() {
     }
 
-    static void set(boolean now) {
+    public static void set(boolean now) {
         night = now;
     }
 

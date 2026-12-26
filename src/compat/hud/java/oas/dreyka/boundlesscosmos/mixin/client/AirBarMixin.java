@@ -2,7 +2,7 @@ package oas.dreyka.boundlesscosmos.mixin.client;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.BossHealthOverlay;
-import oas.dreyka.boundlesscosmos.client.ClientAir;
+import oas.dreyka.boundlesscosmos.client.air.ClientAir;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

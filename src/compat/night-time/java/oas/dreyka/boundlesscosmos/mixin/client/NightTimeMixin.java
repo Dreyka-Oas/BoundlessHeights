@@ -2,7 +2,7 @@ package oas.dreyka.boundlesscosmos.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.multiplayer.ClientLevel;
-import oas.dreyka.boundlesscosmos.client.ClientNight;
+import oas.dreyka.boundlesscosmos.client.air.ClientNight;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

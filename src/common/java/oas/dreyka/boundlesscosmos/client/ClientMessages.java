@@ -4,6 +4,8 @@ import java.util.function.BiConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import oas.dreyka.boundlesscosmos.BoundlessCosmos;
+import oas.dreyka.boundlesscosmos.client.air.ClientAir;
+import oas.dreyka.boundlesscosmos.client.air.ClientNight;
 import oas.dreyka.boundlesscosmos.cube.CubicLevel;
 import oas.dreyka.boundlesscosmos.cube.pos.WidePos;
 import oas.dreyka.boundlesscosmos.net.message.AirMessage;

@@ -1,4 +1,4 @@
-package oas.dreyka.boundlesscosmos.client;
+package oas.dreyka.boundlesscosmos.client.air;
 
 import oas.dreyka.boundlesscosmos.net.message.AirMessage;
 
@@ -19,7 +19,7 @@ public final class ClientAir {
     private ClientAir() {
     }
 
-    static void show(AirMessage message) {
+    public static void show(AirMessage message) {
         last = message;
         heard = System.nanoTime();
     }
