@@ -117,11 +117,11 @@ class Server:
     def passes(self, condition):
         return "passed" in (self.ask(f"execute {condition}", r"Test (passed|failed)|<--\[HERE\]|not loaded|Incorrect") or "")
 
-    def block(self, x, y, z, block, world="overworld"):
-        return self.passes(f"in minecraft:{world} if block {x} {y} {z} {block}")
+    def block(self, place, block, world="overworld"):
+        return self.passes(f"in minecraft:{world} if block {' '.join(map(str, place))} {block}")
 
-    def put(self, x, y, z, block, world="overworld"):
-        answer = self.ask(f"execute in minecraft:{world} run setblock {x} {y} {z} {block}", r"Changed the block|Could not set|<--\[HERE\]|not loaded|out of")
+    def put(self, place, block, world="overworld"):
+        answer = self.ask(f"execute in minecraft:{world} run setblock {' '.join(map(str, place))} {block}", r"Changed the block|Could not set|<--\[HERE\]|not loaded|out of")
         return "Changed" in (answer or "")
 
     def ticks(self, count):
@@ -158,9 +158,9 @@ EDGE = (990_000_000, -990_000_000)
 LIT = '{condition:"minecraft:location_check",type:"minecraft:location_check",predicate:{light:{light:%d}}}'
 
 
-def light(server, x, y, z, level):
+def light(server, place, level):
     predicate = f"light:{level}" if server.old else LIT % level
-    return server.passes(f"positioned {x} {y} {z} if predicate {predicate}")
+    return server.passes(f"positioned {' '.join(map(str, place))} if predicate {predicate}")
 
 
 def write_light_pack(world):
@@ -178,63 +178,84 @@ def first_visit(s, check):
         s.ask(f"execute in minecraft:{world} run forceload add 0 0 31 31", r"force loaded|Marked")
     s.ticks(40)
 
+    ground(s, check)
+    builds(s, check)
+    machines(s, check)
+    lamps(s)
+    lights(s, check)
+    far_corner(s, check)
+    enderman_jumps(s, check)
+    highest_block(s, check)
+    other_worlds(s, check)
+    weather_under_clouds(s, check)
+    air(s, check)
+
+
+def ground(s, check):
     check("no bedrock under the world", "No blocks" in (s.ask("fill 0 -64 0 15 -60 15 minecraft:air replace minecraft:bedrock", r"No blocks|Successfully") or ""))
     filled = s.ask("fill 16 -400 16 31 -385 31 minecraft:smooth_stone replace #minecraft:base_stone_overworld", r"No blocks|Successfully") or ""
     count = re.search(r"filled (\d+)", filled)
     check("rock far below", count and int(count[1]) > 1500)
 
+
+def builds(s, check):
     for x, y, z in BUILDS:
-        s.put(x, y, z, "minecraft:gold_block") or check(f"build at {y}", False)
+        s.put((x, y, z), "minecraft:gold_block") or check(f"build at {y}", False)
     for x, y, z in BUILDS:
-        check(f"block at {y}", s.block(x, y, z, "minecraft:gold_block"))
-    check("build past the limit refused", not s.put(8, 1_000_000_100, 8, "minecraft:gold_block"))
+        check(f"block at {y}", s.block((x, y, z), "minecraft:gold_block"))
+    check("build past the limit refused", not s.put((8, 1_000_000_100, 8), "minecraft:gold_block"))
     check("fill across the old ceiling", "64" in (s.ask("fill 0 310 0 0 373 0 minecraft:glass", r"filled|<--") or ""))
 
-    s.put(4, 1000, 4, 'minecraft:chest{Items:[{Slot:0b,id:"minecraft:diamond",count:7,Count:7b}]}')
+    s.put((4, 1000, 4), 'minecraft:chest{Items:[{Slot:0b,id:"minecraft:diamond",count:7,Count:7b}]}')
     check("chest keeps its items", "diamond" in (s.ask("data get block 4 1000 4 Items", r"block data|<--|not a block") or ""))
 
-    s.put(10, 1000, 4, "minecraft:stone")
-    s.put(11, 1000, 4, "minecraft:stone")
-    s.put(10, 1001, 4, "minecraft:repeater[facing=west,delay=4]")
-    s.put(11, 1001, 4, "minecraft:redstone_lamp")
-    s.put(9, 1001, 4, "minecraft:redstone_block")
+
+def machines(s, check):
+    """Redstone, pistons and water, across the limits between cubes."""
+    s.put((10, 1000, 4), "minecraft:stone")
+    s.put((11, 1000, 4), "minecraft:stone")
+    s.put((10, 1001, 4), "minecraft:repeater[facing=west,delay=4]")
+    s.put((11, 1001, 4), "minecraft:redstone_lamp")
+    s.put((9, 1001, 4), "minecraft:redstone_block")
     s.ticks(20)
-    check("repeater and lamp", s.block(11, 1001, 4, "minecraft:redstone_lamp[lit=true]"))
+    check("repeater and lamp", s.block((11, 1001, 4), "minecraft:redstone_lamp[lit=true]"))
 
     for y in (319, 1007, -449):
-        s.put(13, y - 1, 13, "minecraft:piston[facing=up]")
+        s.put((13, y - 1, 13), "minecraft:piston[facing=up]")
         s.ask(f"fill 13 {y} 13 13 {y + 2} 13 minecraft:air", r"filled|No blocks")
-        s.put(13, y, 13, "minecraft:iron_block")
-        s.put(12, y - 1, 13, "minecraft:redstone_block")
+        s.put((13, y, 13), "minecraft:iron_block")
+        s.put((12, y - 1, 13), "minecraft:redstone_block")
         s.ticks(10)
-        check(f"piston through {y}", s.block(13, y + 1, 13, "minecraft:iron_block"))
+        check(f"piston through {y}", s.block((13, y + 1, 13), "minecraft:iron_block"))
 
     s.ask("fill 1 980 10 3 980 12 minecraft:stone", "filled")
-    s.put(2, 1010, 11, "minecraft:water")
+    s.put((2, 1010, 11), "minecraft:water")
     s.ticks(300)
-    check("water falls through cubes", s.block(2, 981, 11, "minecraft:water"))
+    check("water falls through cubes", s.block((2, 981, 11), "minecraft:water"))
 
+
+def lamps(s):
+    """The roofs and lamps that lights() measures."""
     s.ask("fill 20 2000 20 30 2000 30 minecraft:stone", "filled")
-    s.put(25, 1998, 25, "minecraft:torch") or s.put(25, 1998, 25, "minecraft:glowstone")
-    s.put(25, 1996, 25, "minecraft:glowstone")
+    s.put((25, 1998, 25), "minecraft:torch") or s.put((25, 1998, 25), "minecraft:glowstone")
+    s.put((25, 1996, 25), "minecraft:glowstone")
     s.ask("fill 2 -430 2 12 -420 12 minecraft:air", "filled")
-    s.put(7, -425, 7, "minecraft:glowstone")
+    s.put((7, -425, 7), "minecraft:glowstone")
     s.ask("fill 8 3000 8 24 3000 24 minecraft:stone", "filled")
     s.ticks(20)
-    lights(s, check)
-    far_corner(s, check)
-    enderman_jumps(s, check)
 
+
+def highest_block(s, check):
     s.say("execute positioned 8 0 8 positioned over motion_blocking run summon minecraft:marker ~ ~ ~ {Tags:[\"top\"]}")
     check("highest block found", "9.99999001E8d" in (s.ask("data get entity @e[tag=top,limit=1] Pos", r"entity data|No entity") or ""))
     s.say("kill @e[tag=top]")
 
+
+def other_worlds(s, check):
     for world, y in (("the_nether", 3000), ("the_nether", -700), ("the_end", 3000), ("the_end", -700)):
-        check(f"{world} at {y}", s.put(5, y, 5, "minecraft:gold_block", world) and s.block(5, y, 5, "minecraft:gold_block", world))
-    check("nether ground goes down", not s.block(5, -300, 5, "minecraft:air", "the_nether") or not s.block(9, -310, 9, "minecraft:air", "the_nether"))
-    check("nothing under the end", s.block(9, -300, 9, "minecraft:air", "the_end"))
-    weather_under_clouds(s, check)
-    air(s, check)
+        check(f"{world} at {y}", s.put((5, y, 5), "minecraft:gold_block", world) and s.block((5, y, 5), "minecraft:gold_block", world))
+    check("nether ground goes down", not s.block((5, -300, 5), "minecraft:air", "the_nether") or not s.block((9, -310, 9), "minecraft:air", "the_nether"))
+    check("nothing under the end", s.block((9, -300, 9), "minecraft:air", "the_end"))
 
 
 def enderman_jumps(s, check):
@@ -258,27 +279,27 @@ def far_corner(s, check):
     for y in (200, 5000, 990_000_000, -990_000_000):
         s.ask(f"fill {x} {y} {z} {x + 12} {y} {z + 12} minecraft:stone", "filled")
         s.ask(f"fill {x} {y - 12} {z} {x + 12} {y - 1} {z + 12} minecraft:air", "filled|No blocks")
-        check(f"far corner, build at {y}", s.put(x + 1, y + 1, z + 1, "minecraft:gold_block"))
-        s.put(x + 6, y - 4, z + 6, "minecraft:glowstone")
+        check(f"far corner, build at {y}", s.put((x + 1, y + 1, z + 1), "minecraft:gold_block"))
+        s.put((x + 6, y - 4, z + 6), "minecraft:glowstone")
     s.ask(f"summon minecraft:armor_stand {x + 3}.5 203 {z + 3}.5 {{Tags:[far]}}", "Summoned")
-    s.put(x + 9, 5003, z + 9, "minecraft:water")
+    s.put((x + 9, 5003, z + 9), "minecraft:water")
     for y in (200, 5000, 990_000_000, -990_000_000):
-        check(f"far corner, light at {y}", s.soon(lambda: light(s, x + 6, y - 3, z + 6, 14) and light(s, x + 8, y - 4, z + 6, 13)))
+        check(f"far corner, light at {y}", s.soon(lambda: light(s, (x + 6, y - 3, z + 6), 14) and light(s, (x + 8, y - 4, z + 6), 13)))
     # Higher and lower, creatures wait for a player: play.py checks them.
     check("far corner, falls and stands", s.soon(lambda: s.passes(f"positioned {x + 3}.5 201 {z + 3}.5 if entity @e[tag=far,distance=..0.6]")))
-    check("far corner, water runs", s.soon(lambda: s.block(x + 8, 5001, z + 9, "minecraft:water")))
+    check("far corner, water runs", s.soon(lambda: s.block((x + 8, 5001, z + 9), "minecraft:water")))
     s.ask("kill @e[tag=far]", "Killed|No entity")
 
 
 def far_corner_stays(s, check, when):
     x, z = EDGE
     for y in (200, 5000, 990_000_000, -990_000_000):
-        check(f"{when}: far corner at {y}", s.block(x + 1, y + 1, z + 1, "minecraft:gold_block"))
+        check(f"{when}: far corner at {y}", s.block((x + 1, y + 1, z + 1), "minecraft:gold_block"))
 
 
 def lights(s, check):
     def lit(x, y, z, *levels):
-        return s.soon(lambda: any(light(s, x, y, z, level) for level in levels), 20)
+        return s.soon(lambda: any(light(s, (x, y, z), level) for level in levels), 20)
 
     check("full daylight above a roof", lit(25, 3001, 25, 15))
     check("lamp under a roof", lit(25, 1995, 25, 14))
@@ -290,16 +311,16 @@ def lights(s, check):
 
 def still_there(s, check, when):
     for x, y, z in BUILDS:
-        check(f"{when}: block at {y}", s.block(x, y, z, "minecraft:gold_block"))
+        check(f"{when}: block at {y}", s.block((x, y, z), "minecraft:gold_block"))
     check(f"{when}: chest", "diamond" in (s.ask("data get block 4 1000 4 Items", r"block data|<--|not a block") or ""))
-    check(f"{when}: lamp", s.block(11, 1001, 4, "minecraft:redstone_lamp[lit=true]"))
-    check(f"{when}: nether", s.soon(lambda: s.block(5, -700, 5, "minecraft:gold_block", "the_nether")))
-    check(f"{when}: end", s.soon(lambda: s.block(5, 3000, 5, "minecraft:gold_block", "the_end")))
+    check(f"{when}: lamp", s.block((11, 1001, 4), "minecraft:redstone_lamp[lit=true]"))
+    check(f"{when}: nether", s.soon(lambda: s.block((5, -700, 5), "minecraft:gold_block", "the_nether")))
+    check(f"{when}: end", s.soon(lambda: s.block((5, 3000, 5), "minecraft:gold_block", "the_end")))
     check(f"{when}: rock changed by hand", "No blocks" in (s.ask("fill 16 -400 16 31 -385 31 minecraft:smooth_stone replace #minecraft:base_stone_overworld", r"No blocks|Successfully") or ""))
     far_corner_stays(s, check, when)
-    s.block(25, 2000, 25, "minecraft:stone"), s.block(25, 1996, 25, "minecraft:glowstone"), s.block(7, -425, 7, "minecraft:glowstone")
+    s.block((25, 2000, 25), "minecraft:stone"), s.block((25, 1996, 25), "minecraft:glowstone"), s.block((7, -425, 7), "minecraft:glowstone")
     for x, z in ((8, 8), (20, 8), (8, 20), (20, 20)):
-        check(f"{when}: roof at {x}, {z}", s.block(x, 3000, z, "minecraft:stone"))
+        check(f"{when}: roof at {x}, {z}", s.block((x, 3000, z), "minecraft:stone"))
     s.ticks(5)
     lights(s, lambda name, ok: check(f"{when}: {name}", ok))
 
@@ -341,32 +362,33 @@ def air(s, check):
         # A closed box: water or sand of the land around would otherwise pour into the low field.
         s.ask(f"fill {left} {y} 96 {left + 15} {y + 13} 111 minecraft:glass hollow", "filled")
         s.ask(f"fill {left} {y - 1} 96 {left + 15} {y} 111 minecraft:stone", "filled")
-        s.put(left + 1, y, 97, "minecraft:grass_block")
-        s.put(left + 3, y, 99, "minecraft:sand")
-        s.put(left + 3, y + 1, 99, "minecraft:cactus")
-        s.put(left + 5, y, 97, "minecraft:netherrack")
-        s.put(left + 5, y + 1, 97, "minecraft:fire")
+        s.put((left + 1, y, 97), "minecraft:grass_block")
+        s.put((left + 3, y, 99), "minecraft:sand")
+        s.put((left + 3, y + 1, 99), "minecraft:cactus")
+        s.put((left + 5, y, 97), "minecraft:netherrack")
+        s.put((left + 5, y + 1, 97), "minecraft:fire")
         for name, kind, x in (("cow", "cow", 8), ("stand", "armor_stand", 12), ("husk", "husk", 4)):
             s.ask(f"summon minecraft:{kind} {left + x}.5 {y + 1} 104.5 {{Tags:[{name}{y}]}}", "Summoned")
     s.say("gamerule randomTickSpeed 1000")
     s.say("gamerule random_tick_speed 1000")
     if not s.near_only:
-        check("air: grass turns to dirt above it", s.soon(lambda: s.block(193, high, 97, "minecraft:dirt"), 60))
-    check("air: a plant dies above it", s.soon(lambda: not s.block(195, high + 1, 99, "minecraft:cactus"), 60))
-    check("air: a fire goes out above it", s.soon(lambda: s.block(197, high + 1, 97, "minecraft:air"), 60))
+        check("air: grass turns to dirt above it", s.soon(lambda: s.block((193, high, 97), "minecraft:dirt"), 60))
+    check("air: a plant dies above it", s.soon(lambda: not s.block((195, high + 1, 99), "minecraft:cactus"), 60))
+    check("air: a fire goes out above it", s.soon(lambda: s.block((197, high + 1, 97), "minecraft:air"), 60))
     check("air: a creature dies above it", s.soon(lambda: s.passes(f"unless entity @e[tag=cow{high}]"), 60))
     check("air: an armor stand needs none", s.passes(f"if entity @e[tag=stand{high}]"))
     check("air: the undead need none", s.passes(f"if entity @e[tag=husk{high}]"))
     s.say("gamerule randomTickSpeed 3")
     s.say("gamerule random_tick_speed 3")
-    check("air: grass stays below", s.block(161, low, 97, "minecraft:grass_block"))
-    check("air: a fire burns below", s.block(165, low + 1, 97, "minecraft:fire"))
-    check("air: a plant lives below", s.block(163, low + 1, 99, "minecraft:cactus"))
+    check("air: grass stays below", s.block((161, low, 97), "minecraft:grass_block"))
+    check("air: a fire burns below", s.block((165, low + 1, 97), "minecraft:fire"))
+    check("air: a plant lives below", s.block((163, low + 1, 99), "minecraft:cactus"))
     check("air: a creature lives below", s.passes(f"if entity @e[tag=cow{low}]"))
 
 
-def rock(s, x, y, z, height=16):
+def rock(s, place, height=16):
     """How many blocks of natural rock a chunk holds between y and y + height - 1. Turns them into smooth stone."""
+    x, y, z = place
     answer = s.ask(f"fill {x} {y} {z} {x + 15} {y + height - 1} {z + 15} minecraft:smooth_stone replace #minecraft:base_stone_overworld", r"No blocks|filled|<--|not loaded") or ""
     count = re.search(r"filled (\d+)", answer)
     return int(count[1]) if count else 0 if "No blocks" in answer else -1
@@ -377,28 +399,28 @@ def planets_first_visit(s, check):
         s.ask(f"execute in minecraft:overworld run forceload add {x} {z} {x + 31} {z + 15}", r"force loaded|Marked")
     s.ticks(40)
     for side, inside, outside in (("east", (49984, 0), (50000, 0)), ("west", (-50000, 0), (-50016, 0))):
-        check(f"ground up to the {side} edge", s.soon(lambda: rock(s, inside[0], -60, inside[1], 64) > 3000))
-        check(f"deep ground up to the {side} edge", rock(s, inside[0], -2000, inside[1]) > 1000)
-        check(f"nothing past the {side} edge", s.soon(lambda: rock(s, outside[0], -60, outside[1], 128) == 0))
-        check(f"nothing deep past the {side} edge", rock(s, outside[0], -2000, outside[1]) == 0)
-    check("rock at the bottom of the world", rock(s, 0, -50000, 0) > 1000)
-    check("nothing under the bottom", rock(s, 0, -50016, 0) == 0)
+        check(f"ground up to the {side} edge", s.soon(lambda: rock(s, (inside[0], -60, inside[1]), 64) > 3000))
+        check(f"deep ground up to the {side} edge", rock(s, (inside[0], -2000, inside[1])) > 1000)
+        check(f"nothing past the {side} edge", s.soon(lambda: rock(s, (outside[0], -60, outside[1]), 128) == 0))
+        check(f"nothing deep past the {side} edge", rock(s, (outside[0], -2000, outside[1])) == 0)
+    check("rock at the bottom of the world", rock(s, (0, -50000, 0)) > 1000)
+    check("nothing under the bottom", rock(s, (0, -50016, 0)) == 0)
     check("no water past the edge", "No blocks" in (s.ask("fill 50000 0 0 50015 100 15 minecraft:glass replace minecraft:water", r"No blocks|filled|<--") or ""))
 
     s.ask("fill 49990 4999 0 50008 4999 15 minecraft:stone", "filled")
-    s.put(49999, 5000, 8, "minecraft:water")
+    s.put((49999, 5000, 8), "minecraft:water")
     s.ticks(60)
-    check("water runs to the edge and stops", s.soon(lambda: s.block(49998, 5000, 8, "minecraft:water")) and s.block(50000, 5000, 8, "minecraft:air"))
+    check("water runs to the edge and stops", s.soon(lambda: s.block((49998, 5000, 8), "minecraft:water")) and s.block((50000, 5000, 8), "minecraft:air"))
 
-    check("moon, inside", s.block(50400, 2000, 0, "minecraft:andesite"))
-    check("moon, surface", s.block(50400, 2120, 0, "minecraft:gravel") and s.block(50400, 2121, 0, "minecraft:air"))
-    check("moon, underside", s.block(50400, 1880, 0, "minecraft:gravel") and s.block(50400, 1879, 0, "minecraft:air"))
-    check("planet at normal heights", s.block(50400, 140, 800, "minecraft:snow_block") and s.block(50400, 100, 800, "minecraft:packed_ice") and s.block(50400, 59, 800, "minecraft:air"))
-    check("sun on the moon", s.soon(lambda: light(s, 50400, 2121, 0, 15)))
-    check("night under the moon", s.soon(lambda: light(s, 50416, 1879, 8, 0)))
-    check("night far under the moon", s.soon(lambda: light(s, 50416, 1000, 8, 0)))
-    check("sun beside the moon", s.soon(lambda: light(s, 50416, 2200, 8, 15)))
-    check("sun on the planet at normal heights", s.soon(lambda: light(s, 50400, 141, 800, 15)))
+    check("moon, inside", s.block((50400, 2000, 0), "minecraft:andesite"))
+    check("moon, surface", s.block((50400, 2120, 0), "minecraft:gravel") and s.block((50400, 2121, 0), "minecraft:air"))
+    check("moon, underside", s.block((50400, 1880, 0), "minecraft:gravel") and s.block((50400, 1879, 0), "minecraft:air"))
+    check("planet at normal heights", s.block((50400, 140, 800), "minecraft:snow_block") and s.block((50400, 100, 800), "minecraft:packed_ice") and s.block((50400, 59, 800), "minecraft:air"))
+    check("sun on the moon", s.soon(lambda: light(s, (50400, 2121, 0), 15)))
+    check("night under the moon", s.soon(lambda: light(s, (50416, 1879, 8), 0)))
+    check("night far under the moon", s.soon(lambda: light(s, (50416, 1000, 8), 0)))
+    check("sun beside the moon", s.soon(lambda: light(s, (50416, 2200, 8), 15)))
+    check("sun on the planet at normal heights", s.soon(lambda: light(s, (50400, 141, 800), 15)))
     for place, x, y, z, biome in (("moon", 50400, 2125, 0, "desert"), ("planet at normal heights", 50400, 150, 800, "snowy_plains"),
                                   ("space", 50400, 5000, 0, "the_void"), ("space beside the edge", 50010, 60, 8, "the_void")):
         check(f"climate, {place}", s.passes(f"if biome {x} {y} {z} minecraft:{biome}"))
@@ -409,7 +431,7 @@ def planets_first_visit(s, check):
         s.ask(f"summon minecraft:cow {x}.5 {y} {z}.5 {{Tags:[{name}]}}", "Summoned")
     check("a fall kills at home", s.soon(lambda: s.passes("unless entity @e[tag=heavy]"), 20))
     check("the same fall is harmless where things are light", s.soon(lambda: s.passes("positioned 50400.5 141 800.5 if entity @e[tag=light,distance=..3]"), 30))
-    check("planet changed by hand", s.put(50400, 2000, 0, "minecraft:gold_block") and s.put(50400, 2121, 0, "minecraft:gold_block"))
+    check("planet changed by hand", s.put((50400, 2000, 0), "minecraft:gold_block") and s.put((50400, 2121, 0), "minecraft:gold_block"))
     sun_and_moon(s, check)
 
 
@@ -418,23 +440,23 @@ def sun_and_moon(s, check):
     s.ask("forceload add 60000 0 60031 31", r"force loaded|Marked")
     s.ask("forceload add -60000 0 -59969 31", r"force loaded|Marked")
     s.ticks(20)
-    check("real moon, inside", s.soon(lambda: s.block(60000, 2000, 0, "minecraft:stone")))
-    check("real moon, ends", s.block(60000, 2520, 0, "minecraft:air") and s.block(60000, 1480, 0, "minecraft:air"))
-    check("sun, inside", s.soon(lambda: s.block(-60000, 2000, 0, "minecraft:netherrack")))
-    check("sun, ends", s.block(-60000, 3510, 0, "minecraft:air") and s.block(-60000, 490, 0, "minecraft:air"))
-    check("light of the sun reaches its underside", s.soon(lambda: any(s.block(x, y, 8, "minecraft:air") and light(s, x, y, 8, 14) for x in (-59996, -59984, -59972) for y in range(490, 508))))
+    check("real moon, inside", s.soon(lambda: s.block((60000, 2000, 0), "minecraft:stone")))
+    check("real moon, ends", s.block((60000, 2520, 0), "minecraft:air") and s.block((60000, 1480, 0), "minecraft:air"))
+    check("sun, inside", s.soon(lambda: s.block((-60000, 2000, 0), "minecraft:netherrack")))
+    check("sun, ends", s.block((-60000, 3510, 0), "minecraft:air") and s.block((-60000, 490, 0), "minecraft:air"))
+    check("light of the sun reaches its underside", s.soon(lambda: any(s.block((x, y, 8), "minecraft:air") and light(s, (x, y, 8), 14) for x in (-59996, -59984, -59972) for y in range(490, 508))))
 
 
 def planets_stay(s, check, when):
-    check(f"{when}: changes on the moon", s.block(50400, 2000, 0, "minecraft:gold_block") and s.block(50400, 2121, 0, "minecraft:gold_block"))
-    check(f"{when}: rest of the moon", s.block(50401, 2000, 0, "minecraft:andesite") and s.block(50401, 2119, 0, "minecraft:gravel"))
-    check(f"{when}: edge", rock(s, 50000, -2000, 0) == 0 and s.block(49990, -1990, 8, "minecraft:smooth_stone") | s.block(49985, -1995, 3, "minecraft:smooth_stone") | s.block(49995, -1988, 12, "minecraft:smooth_stone"))
+    check(f"{when}: changes on the moon", s.block((50400, 2000, 0), "minecraft:gold_block") and s.block((50400, 2121, 0), "minecraft:gold_block"))
+    check(f"{when}: rest of the moon", s.block((50401, 2000, 0), "minecraft:andesite") and s.block((50401, 2119, 0), "minecraft:gravel"))
+    check(f"{when}: edge", rock(s, (50000, -2000, 0)) == 0 and s.block((49990, -1990, 8), "minecraft:smooth_stone") | s.block((49985, -1995, 3), "minecraft:smooth_stone") | s.block((49995, -1988, 12), "minecraft:smooth_stone"))
 
 
 def old_world(s, check):
     """Without the file written at its creation, a world is an old one: it must go on where it would have been cut."""
     s.ask("execute in minecraft:overworld run forceload add 50000 6400 50015 6415", r"force loaded|Marked")
-    check("world made before the mod: never cut", s.soon(lambda: rock(s, 50000, -60, 6400, 64) > 3000) and rock(s, 50000, -2000, 6400) > 1000)
+    check("world made before the mod: never cut", s.soon(lambda: rock(s, (50000, -60, 6400), 64) > 3000) and rock(s, (50000, -2000, 6400)) > 1000)
 
 
 def prepare(cell, planets):
@@ -478,84 +500,106 @@ def alarms(lines):
 
 def without_the_mod(command, folder, old, check):
     """Opens the world in the plain game, then with the mod again: nothing built may be lost."""
-    jar, lines = next((folder / "mods").glob("boundlesscosmos-*.jar")), []
+    jar = next((folder / "mods").glob("boundlesscosmos-*.jar"))
     aside = folder / jar.name
-    for name, there in (("without the mod", False), ("with the mod again", True)):
-        jar.replace(aside) if not there else aside.replace(jar)
+
+    def visit(name, blocks):
         wait_for_room(250)
         server = Server(command, folder, folder / f"{name.replace(' ', '-')}.log", old)
         try:
             check(f"{name}: starts", server.wait(r"Done \(", 300))
             server.ask("forceload add 0 0 31 31", r"force loaded|Marked")
-            for x, y, z in BUILDS:
-                if there or -64 <= y < 320:
-                    check(f"{name}: block at {y}", server.soon(lambda: server.block(x, y, z, "minecraft:gold_block"), 20))
+            for place in blocks:
+                check(f"{name}: block at {place[1]}", server.soon(lambda: server.block(place, "minecraft:gold_block"), 20))
         finally:
             server.stop()
-            lines += server.lines
-    return lines
+        return server.lines
+
+    jar.replace(aside)
+    lines = visit("without the mod", [place for place in BUILDS if -64 <= place[1] < 320])
+    aside.replace(jar)
+    return lines + visit("with the mod again", BUILDS)
 
 
-def test(cell, planets):
-    done, bad = [], []
+class Report:
+    """The checks of a run, those that hold and those that do not; loud = each one printed as it comes."""
 
-    def check(name, ok):
-        (done if ok else bad).append(name)
+    def __init__(self, loud=False):
+        self.loud, self.done, self.bad = loud, [], []
 
+    def __call__(self, name, good):
+        if self.loud:
+            print(f"{'OK  ' if good else 'FAIL'} {name}", flush=True)
+        (self.done if good else self.bad).append(name)
+
+
+def free_land(server, check):
+    """The plain game refuses to open a world told to keep land loaded past 30 million blocks, and its own "remove all"
+    can leave one behind."""
+    for _ in range(5):
+        server.ask("forceload remove all", "no longer|No chunks|Unmarked")
+        if "No force loaded" in (server.ask("forceload query", r"force loaded chunk") or ""):
+            return
+    check("forceload remove all leaves no chunk", False)
+
+
+def play(server, check, planets, visit):
+    """What one start of the server is for: build, look again after a restart, then an old world."""
+    if visit == 3:
+        old_world(server, check)
+        return
+    begin, stays = (planets_first_visit, planets_stay) if planets else (first_visit, still_there)
+    if visit == 1:
+        begin(server, check)
+        server.ticks(500)
+    stays(server, check, "after unloading" if visit == 1 else "after a restart")
+    if visit == 2:
+        free_land(server, check)
+
+
+def forget_size(folder, check):
+    """Takes away the file written when a world is created: what is left looks like an old world."""
+    size = [file for file in planet_files(folder) if file.exists()]
+    check("size of the planet remembered", [file.read_text().split()[-1] for file in size] == ["half=50000"])
+    for file in size:
+        file.unlink()
+
+
+def test(cell, planets, check):
     command, folder, old = prepare(cell, planets)
-    size = planet_files(folder)
     if not planets:
         settings_file(folder).parent.mkdir(parents=True)
         settings_file(folder).write_text('{"homeWidth": 0, "airTop": 100}')
     lines = []
     for visit in (1, 2, 3) if planets else (1, 2):
         if visit == 3:
-            check("size of the planet remembered", [file.read_text().split()[-1] for file in size if file.exists()] == ["half=50000"])
-            for file in size:
-                file.unlink(missing_ok=True)
+            forget_size(folder, check)
         wait_for_room(250)
         server = Server(command, folder, folder / f"visit{visit}.log", old)
         server.near_only = cell.split("-")[1] in NEAR_PLAYERS_ONLY
         try:
             if not server.wait(r"Done \(", 300):
-                bad.append(f"start {visit}: no Done line")
+                check(f"start {visit}: no Done line", False)
                 break
-            if visit == 3:
-                old_world(server, check)
-                continue
-            visit_first, stays = (planets_first_visit, planets_stay) if planets else (first_visit, still_there)
-            if visit == 1:
-                visit_first(server, check)
-                server.ticks(500)
-            stays(server, check, "after unloading" if visit == 1 else "after a restart")
-            if visit == 2:
-                # The plain game refuses to open a world told to keep land loaded past 30 million blocks, and its
-                # own "remove all" can leave one behind.
-                for _ in range(5):
-                    server.ask("forceload remove all", "no longer|No chunks|Unmarked")
-                    if "No force loaded" in (server.ask("forceload query", r"force loaded chunk") or ""):
-                        break
-                else:
-                    bad.append("forceload remove all leaves chunks")
+            play(server, check, planets, visit)
         finally:
             server.stop()
             lines += server.lines
-    if not planets and not bad:
+    if not planets and not check.bad:
         lines += without_the_mod(command, folder, old, check)
-    bad += alarms(lines)
+    check.bad += alarms(lines)
     if list(folder.glob("crash-reports/*")):
-        bad.append("crash report")
-    return done, bad
+        check("no crash report", False)
 
 
 def run(cell, planets):
-    started = time.time()
+    started, check = time.time(), Report()
     try:
-        done, bad = test(cell, planets)
+        test(cell, planets, check)
     except Exception as error:
-        done, bad = [], [repr(error)]
-    print(f"{'FAIL' if bad else 'OK  '} {cell}: {len(done)}/{len(done) + len(bad)} in {time.time() - started:.0f} s", *(f"\n     - {name}" for name in bad), flush=True)
-    return not bad
+        check(repr(error), False)
+    print(f"{'FAIL' if check.bad else 'OK  '} {cell}: {len(check.done)}/{len(check.done) + len(check.bad)} in {time.time() - started:.0f} s", *(f"\n     - {name}" for name in check.bad), flush=True)
+    return not check.bad
 
 
 def main():

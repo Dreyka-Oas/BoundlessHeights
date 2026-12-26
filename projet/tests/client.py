@@ -162,23 +162,29 @@ class Game:
                 return False
         return True
 
+    def closes(self, mark):
+        """Waits for the world to be saved: 20 seconds to begin, 100 more once it has begun."""
+        stopping, limit = False, time.monotonic() + 20
+        while time.monotonic() < limit:
+            if "Stopping server" in self.text()[mark:]:
+                if self.is_closed():
+                    return True
+                if not stopping:
+                    stopping, limit = True, time.monotonic() + 100
+            time.sleep(0.2)
+        return False
+
     def leave(self):
         """Save and quit, at the end of the pause menu: closing the game from outside would lose the last scene."""
-        mark, stopping = len(self.text()), False
+        mark = len(self.text())
         for tabs in (2, 1, 2, 1):  # the OAS button may come after it; a wrong screen is left by the next Escape
             mcweb("key", "Escape")
             time.sleep(1)
             for _ in range(tabs):
                 mcweb("key", "ShiftLeft", "Tab")
             mcweb("key", "Enter")
-            limit = time.monotonic() + 20
-            while time.monotonic() < limit:
-                if "Stopping server" in self.text()[mark:]:
-                    if self.is_closed():
-                        return
-                    if not stopping:
-                        stopping, limit = True, time.monotonic() + 100
-                time.sleep(0.2)
+            if self.closes(mark):
+                return
         mcweb("shot", PICTURES / "leave.png")
         print("FAIL leave: the world was not closed", flush=True)
         print(*self.text()[-3000:].splitlines(), sep="\nLOG  ", flush=True)

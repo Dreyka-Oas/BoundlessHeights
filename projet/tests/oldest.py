@@ -12,7 +12,8 @@ def on_oldest_loader(cell):
     return p | {"loader_version": p["loader_minimum"]}
 
 
-def start(command, folder, old, pattern, log):
+def start(ready, pattern, log):
+    command, folder, old = ready
     server.wait_for_room(250)
     game = server.Server(command, folder, folder / log, old)
     try:
@@ -22,12 +23,12 @@ def start(command, folder, old, pattern, log):
 
 
 def faults(cell):
-    command, folder, old = server.prepare(cell, False)
-    found, lines = start(command, folder, old, r"Done \(", "oldest.log")
+    ready = server.prepare(cell, False)
+    found, lines = start(ready, r"Done \(", "oldest.log")
     bad = server.alarms(lines) if found else ["does not start on the oldest loader", *(line.strip()[:250] for line in lines if "Caused by" in line)]
-    next((folder / "mods").glob("fabric-api-*.jar")).unlink()
+    next((ready[1] / "mods").glob("fabric-api-*.jar")).unlink()
     # The loader must name what is missing; a crash would tell the player nothing.
-    if not start(command, folder, old, r"boundlesscosmos.*fabric-api|fabric-api.*missing", "no-api.log")[0]:
+    if not start(ready, r"boundlesscosmos.*fabric-api|fabric-api.*missing", "no-api.log")[0]:
         bad.append("Fabric API is missing and nothing says it")
     return bad
 

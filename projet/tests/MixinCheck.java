@@ -66,12 +66,25 @@ public final class MixinCheck {
     }
 
     private void mixin(ClassNode mixin) {
-        AnnotationNode header = Stream.of(mixin.invisibleAnnotations, mixin.visibleAnnotations).filter(list -> list != null)
-            .flatMap(List::stream).filter(node -> node.desc.equals(MIXIN + "Mixin;")).findFirst().orElse(null);
+        AnnotationNode header = notes(mixin.visibleAnnotations, mixin.invisibleAnnotations)
+            .filter(node -> node.desc.equals(MIXIN + "Mixin;")).findFirst().orElse(null);
         if (header == null) {
             return;
         }
         String name = mixin.name.substring(mixin.name.indexOf("/mixin/") + 7);
+        List<ClassNode> targets = targets(name, header);
+        for (FieldNode field : mixin.fields) {
+            if (notes(field.visibleAnnotations, field.invisibleAnnotations).anyMatch(note -> note.desc.endsWith("/Shadow;"))) {
+                field(name, targets, field.name, field.desc);
+            }
+        }
+        for (MethodNode method : mixin.methods) {
+            notes(method.visibleAnnotations, method.invisibleAnnotations).forEach(note -> method(name, targets, method, note));
+        }
+    }
+
+    /** The classes of the game a mixin changes. */
+    private List<ClassNode> targets(String name, AnnotationNode header) {
         List<String> names = new ArrayList<>();
         this.<Type>list(header, "value").forEach(type -> names.add(type.getInternalName()));
         names.addAll(this.list(header, "targets"));
@@ -84,31 +97,23 @@ public final class MixinCheck {
                 targets.add(node);
             }
         }
-        for (FieldNode field : mixin.fields) {
-            if (has(field.visibleAnnotations, field.invisibleAnnotations, "Shadow;")) {
-                for (ClassNode target : targets) {
-                    if (target.fields.stream().noneMatch(other -> other.name.equals(field.name) && other.desc.equals(field.desc))) {
-                        misses.add(name + ": no field " + target.name + "." + field.name + " " + field.desc);
-                    }
-                }
-            }
+        return targets;
+    }
+
+    private void method(String name, List<ClassNode> targets, MethodNode method, AnnotationNode note) {
+        if (note.desc.equals(MIXIN + "Shadow;") || note.desc.equals(MIXIN + "Overwrite;")) {
+            member(name, targets, method.name, method.desc);
+        } else if (note.desc.startsWith(MIXIN + "gen/")) {
+            accessor(name, targets, method, note);
+        } else if (value(note, "method") != null) {
+            injector(name, targets, method, note);
         }
-        for (MethodNode method : mixin.methods) {
-            List<AnnotationNode> notes = new ArrayList<>();
-            if (method.visibleAnnotations != null) {
-                notes.addAll(method.visibleAnnotations);
-            }
-            if (method.invisibleAnnotations != null) {
-                notes.addAll(method.invisibleAnnotations);
-            }
-            for (AnnotationNode note : notes) {
-                if (note.desc.equals(MIXIN + "Shadow;") || note.desc.equals(MIXIN + "Overwrite;")) {
-                    member(name, targets, method.name, method.desc);
-                } else if (note.desc.startsWith(MIXIN + "gen/")) {
-                    accessor(name, targets, method, note);
-                } else if (value(note, "method") != null) {
-                    injector(name, targets, method, note);
-                }
+    }
+
+    private void field(String name, List<ClassNode> targets, String field, String desc) {
+        for (ClassNode target : targets) {
+            if (target.fields.stream().noneMatch(other -> other.name.equals(field) && other.desc.equals(desc))) {
+                misses.add(name + ": no field " + target.name + "." + field + " " + desc);
             }
         }
     }
@@ -127,13 +132,9 @@ public final class MixinCheck {
             member(name, targets, given == null ? method.name : (String) given, method.desc);
             return;
         }
-        for (ClassNode target : targets) {
-            String field = given == null ? Character.toLowerCase(method.name.charAt(3)) + method.name.substring(4) : (String) given;
-            Type type = Type.getArgumentTypes(method.desc).length == 1 ? Type.getArgumentTypes(method.desc)[0] : Type.getReturnType(method.desc);
-            if (target.fields.stream().noneMatch(other -> other.name.equals(field) && other.desc.equals(type.getDescriptor()))) {
-                misses.add(name + ": no field " + target.name + "." + field + " " + type);
-            }
-        }
+        String field = given == null ? Character.toLowerCase(method.name.charAt(3)) + method.name.substring(4) : (String) given;
+        Type[] arguments = Type.getArgumentTypes(method.desc);
+        field(name, targets, field, (arguments.length == 1 ? arguments[0] : Type.getReturnType(method.desc)).getDescriptor());
     }
 
     private void injector(String name, List<ClassNode> targets, MethodNode handler, AnnotationNode note) {
@@ -202,9 +203,9 @@ public final class MixinCheck {
         return text.equals(target) || text.startsWith("L") && text.substring(text.indexOf(';') + 1).equals(target);
     }
 
-    private static boolean has(List<AnnotationNode> visible, List<AnnotationNode> invisible, String end) {
+    private static Stream<AnnotationNode> notes(List<AnnotationNode> visible, List<AnnotationNode> invisible) {
         return Stream.of(visible == null ? List.<AnnotationNode>of() : visible, invisible == null ? List.<AnnotationNode>of() : invisible)
-            .flatMap(List::stream).anyMatch(note -> note.desc.endsWith("/" + end));
+            .flatMap(List::stream);
     }
 
     private static Object value(AnnotationNode note, String key) {

@@ -73,7 +73,7 @@ def two_players(cell, players, jar, check):
             s.ask(f"gamemode creative {player.name}", "game mode|<--")
             s.ask(f"tp {player.name} {place}", "Teleported|<--")
         check("both stand far above", s.soon(lambda: all(s.passes(f"if entity @a[name={p.name},x=0,y={TOP},z=0,dx=16,dy=4,dz=16]") for p in players)))
-        check("platform", s.soon(lambda: s.put(8, TOP + 1, 9, "minecraft:gold_block")))
+        check("platform", s.soon(lambda: s.put((8, TOP + 1, 9), "minecraft:gold_block")))
         s.ask(f"fill 0 {TOP} 0 16 {TOP} 16 minecraft:quartz_block", "filled|No blocks")
         s.ask(f"fill 4 {TOP + 1} 12 12 {TOP + 3} 12 minecraft:emerald_block", "filled")
         s.ticks(40)
@@ -82,10 +82,10 @@ def two_players(cell, players, jar, check):
         many_signs(s, players, check)
         # The second one leaves; what changes meanwhile must be there on the way back.
         s.ask(f"tp {second.name} 8 -600 8", "Teleported")
-        s.soon(lambda: s.put(8, -602, 8, "minecraft:glowstone"))
+        s.soon(lambda: s.put((8, -602, 8), "minecraft:glowstone"))
         s.ticks(300)
         s.ask(f"fill 4 {TOP + 1} 12 12 {TOP + 3} 12 minecraft:redstone_block", "filled")
-        s.put(8, TOP + 1, 9, "minecraft:glowstone")
+        s.put((8, TOP + 1, 9), "minecraft:glowstone")
         time.sleep(2)
         first.shot("2-changed"), second.shot("2-far-below")
         s.ask(f"tp {second.name} 12 {TOP + 1} 2 0 20", "Teleported")
@@ -167,7 +167,7 @@ def server_without_mod(cell, player, jar, check):
         s.ask(f"tp {player.name} 8 200 0 0 20", "Teleported")
         s.ticks(40)
         s.ask("fill 0 199 0 16 199 16 minecraft:quartz_block", "filled")
-        s.put(8, 200, 8, "minecraft:gold_block")
+        s.put((8, 200, 8), "minecraft:gold_block")
         time.sleep(3)
         player.shot("5-plain-server")
         s.ticks(100)
@@ -186,13 +186,8 @@ if __name__ == "__main__":
     jar = next((ROOT / "build/jars").glob(f"boundlesscosmos-{cell}-*.jar"))
     slot = int(os.environ.get("MCWEB_SLOT", 61))
     players = [Player("Testeur", slot, pictures), Player("Invite", slot + 1, pictures)]
-    bad = []
-
-    def check(name, ok):
-        print("OK  " if ok else "FAIL", name, flush=True)
-        ok or bad.append(name)
-
+    check = server.Report(loud=True)
     two_players(cell, players, jar, check)
     without_mod_is_refused(cell, players[0], check)
     server_without_mod(cell, players[0], jar, check)
-    sys.exit(bool(bad))
+    sys.exit(bool(check.bad))
